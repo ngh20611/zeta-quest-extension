@@ -116,6 +116,15 @@
       this.lastCommittedAiFingerprint = '';
       this.lastUserText = '';
       this.initialized = false;
+      this.frameReplies = null;
+      try {
+        const cached = JSON.parse(root.sessionStorage?.getItem('zq_last_profile') || 'null');
+        if (cached && Date.now() - cached.at < 60000 && !this.isProfile() && !this.catalogue) {
+          this.profileHint = cached.description || '';
+          this.workId = cached.id || '';
+          root.sessionStorage?.removeItem('zq_last_profile');
+        }
+      } catch (_) {}
     }
 
     isCatalogue() {
@@ -158,14 +167,24 @@
       this.catalogue = catalogue;
       const previous = this.lastProfile;
       this.currentRoomId = id;
-      this.workId=previous?this.profileId:'';
-      this.profileHint = this.isProfile() ? '' : previous || '';
-      this.lastProfile = '';
+      if (this.isProfile()) {
+        this.workId = '';
+        this.profileHint = '';
+      } else if (previous) {
+        this.workId = this.profileId || '';
+        this.profileHint = previous;
+        this.lastProfile = '';
+        try { root.sessionStorage?.removeItem('zq_last_profile'); } catch (_) {}
+      } else if (!this.catalogue) {
+        this.workId = '';
+        this.profileHint = '';
+      }
       clearTimeout(this.debounceTimer);
       this.debounceTimer=null;
       this.draft=null;
       this.awaitingReply=false;
       this.lastUserNode=this.pendingNode=null;
+      this.frameReplies=null;
       this._baselineExistingMessages();
       this.lastContext = '';
       this.onRoomChange?.(id, [], this.description());
@@ -176,7 +195,11 @@
     _syncContext(rows) {
       if (this.isCatalogue()) return;
       const description = this.description();
-      if (this.isProfile()){this.lastProfile = description;this.profileId=this.currentRoomId;}
+      if (this.isProfile()){
+        this.lastProfile = description;
+        this.profileId = this.currentRoomId;
+        try { root.sessionStorage?.setItem('zq_last_profile', JSON.stringify({id:this.currentRoomId,description,at:Date.now()})); } catch (_) {}
+      }
       const replies = rows ? rows.filter(b=>b.role==='ai').slice(-16).map(b=>b.text) : this.getRecentTexts(16);
       const key = JSON.stringify([description,replies]);
       if (key === this.lastContext) return;
@@ -252,6 +275,22 @@
       this._syncContext();
       this.capture=e=>this._rememberSend(e);
       for(const type of ['keydown','click','submit']) document.addEventListener(type,this.capture,true);
+      this.onFrameMessage = (event) => {
+        if (event.origin !== 'https://frame.pingpong.ai' || event.data?.source !== 'zeta-quest-frame') return;
+        if (this.isCatalogue() || this.isProfile()) return;
+        const data = event.data;
+        if (data.type === 'context' && Array.isArray(data.replies) && data.replies.length) {
+          this.frameReplies = data.replies;
+          this._syncContext();
+        } else if (data.type === 'user_turn' && typeof data.text === 'string') {
+          this.onUserTurn?.(data.text);
+        } else if (data.type === 'ai_turn' && typeof data.aiText === 'string') {
+          if (Array.isArray(data.replies) && data.replies.length) this.frameReplies = data.replies;
+          this.onAiTurn?.({ aiText: data.aiText, userText: data.userText || '' });
+        }
+      };
+      root.addEventListener('message', this.onFrameMessage);
+      this._pingFrame();
       this.observer = new MutationObserver(mutations=>{
         if(this._checkRoute() || this.isCatalogue())return;
         if(mutations.some(m=>!isInsideIgnoredArea(m.target.nodeType===1?m.target:m.target.parentElement)))this._scheduleScan();
@@ -259,12 +298,19 @@
       this.observer.observe(document.body,{childList:true,subtree:true,characterData:true});
       this.routeTimer=setInterval(()=>{
         if(this._checkRoute())return;
-        if(this.awaitingReply || this.draft || this.isProfile())this._checkMessages();
-      },350);
+        if(!this.frameReplies)this._pingFrame();
+        if(this.awaitingReply || this.draft || this.isProfile() || (!this.lastNode && !this.frameReplies))this._checkMessages();
+      },250);
+    }
+
+    _pingFrame() {
+      const frame = document.querySelector('iframe[src*="frame.pingpong.ai"]');
+      try { frame?.contentWindow?.postMessage({ source: 'zeta-quest-host', type: 'ping' }, 'https://frame.pingpong.ai'); } catch (_) {}
     }
 
     stop() {
       for(const type of ['keydown','click','submit'])document.removeEventListener(type,this.capture,true);
+      if (this.onFrameMessage) root.removeEventListener('message', this.onFrameMessage);
       if (this.observer) this.observer.disconnect();
       if (this.debounceTimer) clearTimeout(this.debounceTimer);
       if (this.routeTimer) clearInterval(this.routeTimer);
@@ -275,6 +321,7 @@
     }
 
     getRecentTexts(limit = 4) {
+      if (this.frameReplies?.length) return this.frameReplies.slice(-limit);
       const bubbles = this._collectBubbles();
       return bubbles.filter(b=>b.role==='ai').slice(-limit).map((b) => b.text);
     }
@@ -295,12 +342,12 @@
           rows.push({node,text:match?expected:text,role});
         }
         if(expected && !rows.some(b=>b.role==='user' && b.text===expected))continue;
-        if(rows.length && (selector===MESSAGE_SELECTORS[0] || rows.some(b=>b.role==='user') || (!expected && selector===MESSAGE_SELECTORS[1])))return rows;
+        if(rows.length && (selector===MESSAGE_SELECTORS[0] || rows.some(b=>b.role==='user') || (!expected && selector!==MESSAGE_SELECTORS[MESSAGE_SELECTORS.length-1])))return rows;
         if(rows.length && !this.live && !location.hostname.endsWith('zeta-ai.io'))return rows;
       }
       // Classless chat UIs: match the submitted text in rendered content only.
       // Never treat the composer, menu, prompt chips or the extension as replies.
-      if(!/\/(rooms?|chats?|chatrooms?|conversations?|play|talk)\//i.test(location.pathname) && !document.querySelector('textarea,[contenteditable=true]'))return [];
+      if(!/\/(rooms?|chats?|chatrooms?|conversations?|play|talk)\//i.test(location.pathname) && !document.querySelector('textarea,[contenteditable=true],[role=textbox],input[placeholder*="입력"]'))return [];
       const blocks=scope.querySelectorAll('p,li,blockquote,div,span,em,i,strong,[dir=auto]');
       const rows=[];
       for(const node of Array.from(blocks).slice(-600)){
@@ -335,7 +382,7 @@
       this.debounceTimer=setTimeout(()=>{
         this.debounceTimer=null;
         this._checkMessages();
-      },90);
+      },this.lastNode ? 90 : 25);
     }
   }
 

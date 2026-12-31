@@ -54,10 +54,17 @@ function createServer(key,request=fetch,folder=path.join(__dirname,'..'),access=
       counts=result.counts||{};
       if(result.error)return send(502,{error:result.error,...counts});
       const out=result.out;
-      if(typeof out.anchor!=='string'||out.anchor.trim().length<2||out.anchor.length>36||!text.includes(out.anchor.trim())||
-        !ids.includes(out.id)||typeof out.memory!=='string'||!(current?['hit','fail','stay','shift']:['next']).includes(out.verdict))throw Error();
-      const data={music:['warm','tense','release'].includes(out.music)?out.music:'keep',id:out.id,anchor:out.anchor.trim(),
-        verdict:out.verdict,memory:out.memory.slice(0,80),...counts};
+      const norm=s=>String(s||'').replace(/[\*\s]+/g,' ').trim();
+      const anchor=typeof out.anchor==='string'?out.anchor.trim():'';
+      if(anchor.length<2||anchor.length>64||!norm(text).includes(norm(anchor))||
+        !ids.includes(out.id)||typeof out.memory!=='string'||!(current?['hit','fail','stay','shift']:['next']).includes(out.verdict)){
+        console.warn('[Gemini] rejected:',{id:out.id,verdict:out.verdict,anchorLen:anchor.length,matched:norm(text).includes(norm(anchor))});
+        throw Error();
+      }
+      const rawProg=Number(out.progress);
+      const progress=out.verdict==='hit'?100:out.verdict==='fail'?0:Number.isFinite(rawProg)?Math.max(0,Math.min(95,Math.round(rawProg))):(current?40:15);
+      const data={music:['warm','tense','release'].includes(out.music)?out.music:'keep',id:out.id,anchor:anchor.slice(0,40),
+        verdict:out.verdict,memory:out.memory.slice(0,80),progress,...counts};
       success=true;
       cache.set(keyHash,persistent,data,text);
       send(200,data);

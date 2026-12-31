@@ -40,7 +40,7 @@
       onShelf:()=>displayShelf(engine.roomId),
       getMeter:()=>meter,
       getEndingLabel:()=>sound.cues?.[0],
-      onToggleAI:()=>{engine.updateSettings({autoAI:!engine.data.settings.autoAI});if(!engine.data.settings.autoAI)coordinator.cancel();else startScene(adapter.getRecentTexts(8));},
+      onToggleAI:()=>{engine.updateSettings({autoAI:!engine.data.settings.autoAI});if(!engine.data.settings.autoAI)coordinator.cancel();else startScene(adapter.getRecentTexts(8),true);},
       onReroll:()=>engine.reroll(),
       onGoal: id=>engine.switchGoal(id),
       getContext:()=>['작품 소개\n'+adapter.description().slice(0,180),'최근 장면\n'+adapter.getRecentTexts(8).join('\n').slice(-900)].join('\n').trim(),
@@ -53,8 +53,9 @@
         const room=engine.getRoomState(),turn=room.turnsUsed;
         try{
           const exclude=[...new Set([...(room.recentGoals||[]),...(room.skipped||[]),...(room.aiChosen?[room.target]:[])])].filter(id=>Object.hasOwn(ZQ.sceneGoals.goals,id)).slice(0,8);
+          const t0=performance.now();
           const result=await chrome.runtime.sendMessage({type:'zq-scene',text,exclude});
-          account('목표 변경',result);
+          account('목표 변경',result,Math.round(performance.now()-t0));
           if(!active()||room!==engine.getRoomState()||turn!==room.turnsUsed||engine.pending)return '대화가 바뀌었어요. 최신 장면을 다시 확인해 주세요.';
           if(result?.error)return ({limit:'호출 한도에 도달했어요. 잠시 뒤 다시 시도하세요.',config:'키와 모델 설정을 확인해 주세요.',service:'응답을 확인하지 못했어요. 로컬 추천을 유지해요.'})[result.error]||'PC에서 node scripts/gemini.cjs 를 실행해 주세요.';
 
@@ -99,12 +100,14 @@
 
     studio.onClearClosed = () => ui._showToast('clear');
 
+    let roomEnteredAt=performance.now(), roomReadyRecorded=false, turnSentAt=null;
     const adapter = new ZQ.DomAdapter({
-      onUserTurn:text=>{coordinator.cancel();engine.previewTurn(text);},
+      onUserTurn:text=>{turnSentAt=performance.now();coordinator.cancel();engine.previewTurn(text);},
       onAiTurn:judge,
       onContext:(texts,description)=>{engine.refreshContext(texts,description);startScene(texts);},
       onRoomChange: (roomId, recentTexts, description) => {
         const last=engine.roomId;
+        roomEnteredAt=performance.now();roomReadyRecorded=false;turnSentAt=null;
         coordinator.changeRoom();gallery?.();
         engine.setRoom(roomId, recentTexts, description);
         if(last!==roomId && (adapter.isProfile()||adapter.isCatalogue()))displayShelf(last);
@@ -123,6 +126,14 @@
         return;
       }
       ui.host.style.display = '';
+      if (!snapshot.waiting && !roomReadyRecorded) {
+        roomReadyRecorded = true;
+        meter.timings.firstReadyMs = Math.round(performance.now() - roomEnteredAt);
+      }
+      if (turnSentAt !== null && ['turn_processed','story_turn','quest_cleared','quest_failed'].includes(eventType)) {
+        meter.timings.lastTurnMs = Math.round(performance.now() - turnSentAt);
+        turnSentAt = null;
+      }
       if (eventType === 'player_sent') {
         ui.render(snapshot, eventType);
         ui.showChange(snapshot, detail, true);
@@ -201,13 +212,18 @@
     sound.setSfxEnabled(initialSnapshot.settings.sfxEnabled);
     sound.setScene(initialSnapshot);
     sound.setBgmEnabled(!adapter.isCatalogue() && initialSnapshot.settings.bgmEnabled);
+    ui.host.style.display = adapter.isCatalogue() ? 'none' : '';
+    if (!adapter.isCatalogue() && !initialSnapshot.waiting && !roomReadyRecorded) {
+      roomReadyRecorded = true;
+      meter.timings.firstReadyMs = Math.round(performance.now() - roomEnteredAt);
+    }
     ui.render(initialSnapshot, 'init');
 
     adapter.start();
     startScene(adapter.getRecentTexts(8));
 
     // 콘솔에서 현재 상태를 확인할 수 있도록 노출
-    ZQ.runtime = { engine, sound, studio, ui, adapter };
+    ZQ.runtime = { engine, sound, studio, ui, adapter, meter };
     document.dispatchEvent(new Event('zeta-quest-ready'));
   }
 

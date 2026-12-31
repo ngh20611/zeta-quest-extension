@@ -1,0 +1,232 @@
+/**
+ * frame-bridge.js
+ * 제타(zeta-ai.io) 채팅 본문이 렌더링되는 cross-origin iframe(frame.pingpong.ai) 전용 브리지.
+ * 화면에 이미 표시된 대화 텍스트만 부모 창(https://zeta-ai.io)의 DomAdapter로 전달한다.
+ */
+(function (root) {
+  'use strict';
+
+  if (root === root.top) return;
+  if (!/zeta-ai\.io/i.test(location.hash + ' ' + document.referrer)) return;
+
+  const TARGET_ORIGIN = 'https://zeta-ai.io';
+  const DEBOUNCE_MS = 1000;
+  const EDITOR_SELECTOR = 'textarea,[contenteditable="true"],[role="textbox"]';
+
+  let draft = null;
+  let lastTyped = '';
+  let awaitingReply = false;
+  let lastUserNode = null;
+  let pendingNode = null;
+  let lastUserText = '';
+  let lastNode = null;
+  let lastEndText = '';
+  let lastContextKey = '';
+  let currentReply = '';
+  let changedAt = 0;
+  let scanTimer = null;
+
+  function post(payload) {
+    try {
+      root.parent.postMessage({ source: 'zeta-quest-frame', ...payload }, TARGET_ORIGIN);
+    } catch (_) {}
+  }
+
+  function extractText(el) {
+    if (!el) return '';
+    const clone = el.cloneNode(true);
+    clone.querySelectorAll('button, svg, time, img, [aria-hidden="true"]').forEach((n) => n.remove());
+    clone.querySelectorAll('em, i').forEach((em) => {
+      const t = (em.textContent || '').trim();
+      if (t && !/^\*.*\*$/.test(t)) em.textContent = `*${t}*`;
+    });
+    return (clone.textContent || '').replace(/\s+/g, ' ').trim();
+  }
+
+  function classifyRole(el, logRect) {
+    const explicit =
+      el.getAttribute('data-message-role') ||
+      el.getAttribute('data-message-author-role') ||
+      el.getAttribute('data-role') ||
+      '';
+    if (/^(ai|assistant|bot|character)$/i.test(explicit)) return 'ai';
+    if (/^(user|human|me|self)$/i.test(explicit)) return 'user';
+
+    const cls = `${el.className || ''} ${el.parentElement?.className || ''}`.toLowerCase();
+    if (/(^|[\s_-])(user|my-message|mine|outgoing|right)([\s_-]|$)/.test(cls)) return 'user';
+    if (/(^|[\s_-])(assistant|bot|character|incoming|ai-message|left)([\s_-]|$)/.test(cls)) return 'ai';
+
+    if (el.querySelector('img, em, [aria-label*="Regenerate"], [aria-label*="재생성"]')) return 'ai';
+
+    try {
+      const descendants = [el, ...Array.from(el.querySelectorAll('div,p,span')).slice(0, 12)];
+      for (const node of descendants) {
+        const style = root.getComputedStyle(node);
+        if (style.alignSelf === 'flex-end' || style.justifyContent === 'flex-end' || style.textAlign === 'right') {
+          return 'user';
+        }
+        const rect = node.getBoundingClientRect();
+        if (logRect && logRect.width > 240 && rect.width > 0 && rect.width < logRect.width * 0.78) {
+          const center = rect.left + rect.width / 2;
+          const logCenter = logRect.left + logRect.width / 2;
+          if (center > logCenter + 40) return 'user';
+        }
+      }
+    } catch (_) {}
+
+    return 'ai';
+  }
+
+  function collectRows() {
+    const log = document.querySelector('[role="log"]');
+    if (!log) return [];
+    const logRect = log.getBoundingClientRect();
+    const expected = awaitingReply ? lastUserText : draft?.text;
+
+    // Direct message containers inside [role="log"] (unwrap single wrapper if present)
+    let container = log;
+    while (container.children.length === 1 && container.firstElementChild.children.length > 1) {
+      container = container.firstElementChild;
+    }
+
+    const items = Array.from(container.children).filter(
+      (n) => n.nodeType === 1 && !n.matches('header, nav, footer, form, button') && n.getClientRects().length
+    );
+
+    const rows = [];
+    for (const node of items.slice(-100)) {
+      const text = extractText(node);
+      if (!text || /^(답변은 모두 AI가 생성한 내용이에요[.]?|첫 장면 없이 시작|Regenerate answers|복사|다시 생성|수정|삭제|더보기|\d+:\d+)$/.test(text)) {
+        continue;
+      }
+      const match = expected && !pendingNode?.isConnected && text.replace(/\s/g, '') === expected.replace(/\s/g, '');
+      const role = match || node === pendingNode || node === lastUserNode ? 'user' : classifyRole(node, logRect);
+      rows.push({ node, role, text: match ? expected : text });
+    }
+    return rows;
+  }
+
+  function baseline(rows = collectRows()) {
+    lastNode = rows.at(-1)?.node || null;
+    lastEndText = rows.at(-1)?.text || '';
+    const user = rows.findLast((b) => b.role === 'user');
+    lastUserNode = user?.node || null;
+    lastUserText = user?.text || '';
+    awaitingReply = false;
+    pendingNode = null;
+    currentReply = '';
+    changedAt = 0;
+  }
+
+  function syncContext(rows) {
+    const replies = rows.filter((b) => b.role === 'ai').slice(-16).map((b) => b.text);
+    if (!replies.length) return;
+    const key = JSON.stringify(replies);
+    if (key === lastContextKey) return;
+    lastContextKey = key;
+    post({ type: 'context', replies });
+  }
+
+  function rememberSend(event) {
+    if (event.type === 'input') {
+      const field = event.target?.closest?.(EDITOR_SELECTOR);
+      if (field) {
+        const v = (field.value ?? field.innerText ?? '').replace(/\s+/g, ' ').trim();
+        if (v && v.length <= 12000) lastTyped = v;
+      }
+      return;
+    }
+    if (event.type === 'keydown' && (event.key !== 'Enter' || event.isComposing || event.shiftKey || event.repeat)) return;
+    const target = event.target;
+    if (!target?.closest) return;
+    const btn = target.closest('button,[role="button"]');
+    if (event.type === 'click' && (!btn || !/send|전송|보내기/i.test((btn.getAttribute('aria-label') || '') + ' ' + (btn.textContent || '')))) return;
+    const field = target.closest(EDITOR_SELECTOR) || document.querySelector(EDITOR_SELECTOR);
+    const liveVal = field ? (field.value ?? field.innerText ?? '').replace(/\s+/g, ' ').trim() : '';
+    const value = liveVal || lastTyped;
+    if (!value || value.length > 12000) return;
+    lastTyped = '';
+    draft = { text: value, time: Date.now(), count: collectRows().filter((b) => b.text === value).length };
+  }
+
+  function checkMessages() {
+    if (draft && Date.now() - draft.time > 30000) draft = null;
+    const rows = collectRows();
+    const user = rows.findLast((b) => b.role === 'user');
+    const end = rows.at(-1);
+    if (!end) return;
+
+    if (!awaitingReply && user) {
+      const sent =
+        draft &&
+        user.text === draft.text &&
+        (user.node !== lastUserNode || rows.filter((b) => b.text === user.text).length > draft.count);
+      const appended =
+        lastNode &&
+        user.node !== lastUserNode &&
+        (lastNode.isConnected ? Boolean(lastNode.compareDocumentPosition(user.node) & 4) : user.text !== lastUserText);
+      if (sent || appended) {
+        awaitingReply = true;
+        lastUserText = user.text;
+        pendingNode = user.node;
+        draft = null;
+        post({ type: 'user_turn', text: user.text });
+      }
+    }
+
+    if (!awaitingReply) {
+      if (!lastContextKey || end.node !== lastNode || end.text !== lastEndText) {
+        syncContext(rows);
+        baseline(rows);
+      }
+      return;
+    }
+
+    const index = rows.findLastIndex((b) => b.role === 'user' && (b.node === pendingNode || b.text === lastUserText));
+    if (index < 0) return;
+    const tail = rows.slice(index + 1);
+    if (!tail.length || tail.some((b) => b.role !== 'ai')) return;
+    const text = tail.map((b) => b.text).join('\n');
+    if (!text || /^[. …]+$/.test(text)) return;
+
+    const streaming = document.querySelector(
+      '[data-streaming="true"],[aria-label*="생성 중지"],[aria-label*="응답 중지"],[aria-label*="Stop generating"],[aria-label*="Stop"]'
+    );
+    if (streaming || currentReply !== text) {
+      currentReply = text;
+      changedAt = Date.now();
+      return;
+    }
+    if (Date.now() - changedAt < DEBOUNCE_MS) return;
+
+    const userText = lastUserText;
+    const replies = rows.filter((b) => b.role === 'ai').slice(-16).map((b) => b.text);
+    lastContextKey = JSON.stringify(replies);
+    baseline(rows);
+    post({ type: 'ai_turn', aiText: text, userText, replies });
+  }
+
+  function scheduleScan() {
+    if (scanTimer) return;
+    scanTimer = setTimeout(() => {
+      scanTimer = null;
+      checkMessages();
+    }, lastNode ? 90 : 25);
+  }
+
+  root.addEventListener('message', (event) => {
+    if (event.origin === TARGET_ORIGIN && event.data?.source === 'zeta-quest-host' && event.data.type === 'ping') {
+      lastContextKey = '';
+      checkMessages();
+    }
+  });
+  for (const type of ['input', 'keydown', 'click', 'submit']) {
+    document.addEventListener(type, rememberSend, true);
+  }
+  const observer = new MutationObserver(() => scheduleScan());
+  observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+  setInterval(() => {
+    if (awaitingReply || draft || !lastNode) checkMessages();
+  }, 250);
+  checkMessages();
+})(typeof window !== 'undefined' ? window : globalThis);

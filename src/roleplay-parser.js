@@ -245,13 +245,13 @@
    */
   // Prefer explicit story cues over generic words like "위험" or "함께".
   const genres = [
-    ['family', /가족|친누나|친오빠|형제|자매|쌍둥이|아들|딸아이|어머니|부모님|여동생|남동생/],
-    ['work', /직장|회사|직원|팀장|사장님|인턴|업무|일 좀 해|프로젝트|상사|퇴근|사무실/],
     ['obsession', /손목을.{0,9}(잡|붙)|가로막|집착|감금|도망칠 수 없|내 허락 없|나만 봐/],
-    ['repair', /오해|화해|사과(?:해|했|하|드|받|를?\s*(?:요구|받|구|하|했))|질투|다툼|싸웠|헤어진|재회|이별/],
-    ['mystery', /미스터리|탐정|살인|추리|범인|단서|비밀|진실|정체|수사|실종|수상한/],
+    ['mystery', /미스터리|탐정|살인|킬러|암살|스파이|추리|범인|단서|비밀|진실|정체|수사|실종|수상한/],
     ['ropan', /로판|북부|대공|공작|황태자|황녀|황제|황실|악녀|영애|공작가|파멸|검을 거두/],
     ['adventure', /RPG|알피지|수인|가이드버스|가이드의|사역마|성좌|마왕|용사|길드|레이드|마법|이세계|히어로|빌런|몬스터|괴물|던전|생존|판타지|모험|헌터|좀비|악마|능력자/i],
+    ['family', /가족|친누나|친오빠|형제|자매|쌍둥이|아들|딸아이|어머니|부모님|여동생|남동생/],
+    ['work', /직장|회사|직원|팀장|사장님|인턴|업무|일 좀 해|프로젝트|상사|퇴근|사무실/],
+    ['repair', /오해|화해|사과(?:해|했|하|드|받|를?\s*(?:요구|받|구|하|했))|질투|다툼|싸웠|헤어진|재회|이별/],
     ['rival', /스포츠|야구|농구|배구|축구|라이벌|승부|결투|맞수|경쟁|이길 수 없|열등감|실력 지상|수석|전교.{0,3}등|꼴찌/],
     ['tsundere', /츤데레|혐관|철벽|무뚝뚝|까칠|차갑게|귀끝|착각하지 마|시선을 피/],
     ['romance', /연애|로맨스|첫사랑|썸|짝사랑|남친|여친|남자친구|여자친구|결혼|남편|아내|서방|고백|좋아해|사랑해|설레|두근/],
@@ -304,9 +304,9 @@
         if(hit) return {id,reason:source+' · '+hit[0]};
       }
     };
-    const cue=recentTexts.slice(-3).reverse().map(sceneCue).find(Boolean);
-    if(cue) return {id:cue==='boundary'?'obsession':'repair',reason:'최근 장면 · '+scenes[cue][0]};
     const setting=/길드|헌터|몬스터/.test(description)?{id:'adventure',reason:'작품 정보 · 헌터'}:find(description,'작품 정보');
+    const cue=recentTexts.slice(-3).reverse().map(sceneCue).find(Boolean);
+    if(cue && !setting) return {id:cue==='boundary'?'obsession':'repair',reason:'최근 장면 · '+scenes[cue][0]};
     const replies=recentTexts.slice(-6).reverse().map(text=>find(
       text.replace(/([가-힣]+)[을를] 좋아해/g,(phrase,noun)=>noun==='너'?phrase:''),'최근 답변')).filter(Boolean);
     const current=replies[0];

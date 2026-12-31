@@ -18,6 +18,9 @@ async function check() {
   assert.equal(parser.recommendation(['승부하자'],'수학여행').id,'rival');
   assert.equal(parser.recommendation(['승부하자','교실에 왔네'],'').id,'friends');
   assert.equal(parser.recommendation([],'가족과의 일상').reason,'작품 정보 · 가족');
+  const killerIntro='견습 킬러 백시연. 같은 아파트 이웃에게 직업을 들켜 비밀 유지에 나선다. 사무실 상사에게 들키면 끝이다.';
+  assert.equal(parser.recommendation([],killerIntro).id,'mystery');
+  assert.equal(parser.recommendation(['설명할게, 무서워하지 마.'],killerIntro).id,'mystery');
   for(const name of ['compass','lantern']) for(const ext of ['.webp','.mp3','.mp4','-fail.mp4'])
     assert.ok(fs.statSync('assets/'+name+ext).size>1024);
   const dialog=new QuestEngine();

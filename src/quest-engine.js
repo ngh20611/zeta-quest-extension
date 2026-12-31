@@ -561,6 +561,8 @@
       const id = ZQ.RoleplayParser.recommendQuestId(recentTexts,description);
       if (!saved || (saved.autoRecommended && !saved.turnsUsed && saved.status==='active')) {
         this.data.rooms[this.roomId] = this._createRoomState(id,true);
+      } else if (saved.autoRecommended && saved.status==='active' && description && id!=='conversation') {
+        saved.questId = id;
       }
       // Older automatically chained chapters were stored as manually selected quests.
       // Restore scene mode when reopening those chapters on a real chat page.
@@ -619,6 +621,8 @@
       room.aiAnchor=result.anchor||'';
       room.picked=false;
       room.attempts=0;
+      room.progress=Number.isFinite(result.progress)?clamp(Math.round(result.progress),0,95):15;
+      room.progressDelta=0;
       room.lastCommentary='Gemini 추천';
       rotate(room);Storage.save(this.data);
       this.emit('context_changed');
@@ -738,12 +742,25 @@
       room.lastCommentary=failed?'미달성 · '+previous.title:hit?'달성 · '+previous.title:stalled?'세 번의 답변에서 단서가 없어 목표를 바꿨어요.':previous?.id===room.target?'아직 장면이 확인되지 않았어요.':'새 장면에 맞춰 목표를 골랐어요.';
       room.reason='최근 장면 · '+scenes[next][0];
       room.suggestion=scenes[next][2];
-      room.progress=0;
+      const obs=observeReply(aiText);
+      const sameGoal=!hit && !failed && previous?.id===room.target;
+      const prevProg=sameGoal ? (room.progress||15) : 15;
+      if(sameGoal){
+        if(ai && Number.isFinite(ai.progress)) room.progress=clamp(Math.round(ai.progress),0,95);
+        else {
+          const step=(obs.affection<0||obs.tension>=20||cue==='boundary')?-16:(obs.trust>0||obs.affection>0||obs.flutter>0||valid)?22:8;
+          room.progress=clamp(prevProg+step,5,88);
+        }
+        room.progressDelta=room.progress-prevProg;
+      }else{
+        room.progress=ai && Number.isFinite(ai.progress) && !hit && !failed ? clamp(Math.round(ai.progress),5,95) : 15;
+        room.progressDelta=0;
+      }
       room.beats=[];
       room.lastSignals=[];
       room.mvpTurn={turnNumber:room.turnsUsed,userText:userText.slice(0,76),aiExcerpt:aiText.slice(0,76)};
       if(hit)room.goalTurn=room.mvpTurn;
-      this._measure(room,[...(room.observations||[]).slice(-5),observeReply(aiText)]);
+      this._measure(room,[...(room.observations||[]).slice(-5),obs]);
       room.mood=room.tension>=45?'obsession':room.flutter>=35?'romantic':'neutral';
       if(hit)this._collect({...earned,room},previous.title);
       rotate(room);
@@ -992,7 +1009,8 @@
       if (room.status !== 'active') return;
       const quest = this.getQuestById(room.questId);
       const impact = playerImpact(text,quest);
-      if (quest.beats || room.story) impact.progress = 0;
+      if (quest.beats) impact.progress = 0;
+      else if (room.story) impact.progress = impact.affection > 0 || impact.tension < 0 ? 8 : impact.affection < 0 || impact.tension > 0 ? -8 : 4;
       const values = {};
       for (const key of Object.keys(impact)) {
         values[key] = clamp(room[key] + impact[key],0,100);

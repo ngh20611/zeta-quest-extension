@@ -807,9 +807,12 @@ ${ZQ.themes.css}
     }
 
     render(snapshot, eventType = '') {
+      const wasWaiting = this.snapshot?.waiting;
       if (this.snapshot?.roomId !== snapshot.roomId) {
-        this.isOpen = true;
+        this.isOpen = !snapshot.waiting;
         this.view = 'main';
+      } else if (wasWaiting && !snapshot.waiting) {
+        this.isOpen = true;
       }
       this.snapshot = snapshot;
       const theme = visualTheme(snapshot);
@@ -1035,28 +1038,34 @@ ${ZQ.themes.css}
         }).join('');
 
         const title=waiting?'대화 확인 중':quest.title;
-        const status=waiting?'최근 답변을 아직 읽지 못했어요.':this.snapshot.pending?'답변이 끝나면 한 턴으로 기록해요.':room.fromIntro?'첫 장면이 보이면 목표를 맞춰요.':room.lastCommentary?.startsWith('세 번의 답변')?'단서가 없어 새 목표를 추천했어요. 실패로 기록되지 않아요.':quest.goal;
+        const meter=this.handlers?.getMeter?.()||{};
+        const ext=Boolean(window.chrome?.runtime?.id);
+        const status=waiting?'최근 답변을 아직 읽지 못했어요.':this.snapshot.pending?'답변이 끝나면 한 턴으로 기록해요.':room.fromIntro?'첫 장면이 보이면 목표를 맞춰요.':room.aiChosen&&room.aiAnchor?'“'+room.aiAnchor+'”':room.lastCommentary?.startsWith('세 번의 답변')?'단서가 없어 새 목표를 추천했어요.':quest.goal;
+        const errNote=ext&&settings.autoAI&&meter.lastError?({offline:'로컬 AI 서버 미연결 (node scripts/gemini.cjs)',limit:'AI 호출 한도 초과 · 로컬 판정 중',config:'Gemini 키 설정 확인 필요',service:'AI 응답 지연 · 로컬 판정 중'}[meter.lastError]):ext&&!settings.autoAI?'아래 ✦ AI를 켜면 대화 맥락 판정을 쓸 수 있어요.':'';
+        const prog = Math.max(0, Math.min(100, room.progress || 15));
+        const delta = room.progressDelta || 0;
+        const stepLabel = this.snapshot.pending ? '답변 확인 중…' : prog >= 75 ? '달성 임박!' : delta < 0 ? '거리가 멀어졌어요' : delta > 0 ? '목표에 가까워졌어요' : '장면 진행도';
         return `<div class="card dashboard story">
           <header class="scene"><img class="ornament-preview" src="${artwork}" alt="">
-            <div class="genre">${waiting?'연결 대기':room.fromIntro?'작품 기반 추천':'장면 퀘스트 · 턴 제한 없음'}</div>
+            <div class="genre">${waiting?'연결 대기':room.fromIntro?'작품 기반 추천':room.aiChosen?'장면 퀘스트 · ✦ AI':'장면 퀘스트'}</div>
             <h2>${escapeHtml(title)}</h2><div class="objective">${escapeHtml(status)}</div>
           </header>
-          ${waiting?'':`<div class="vitals"><span>최근 반응 추정</span><span>호감 ${score('affection')}</span><span>설렘 ${score('flutter')}</span><span>긴장 ${score('tension')}</span></div>
-          <nav>${tabs}</nav>
-          <div class="guide" role="status"><strong>${room.aiChosen?'Gemini · 장면 판정':settings.autoAI && window.chrome?.runtime?.id?'로컬 판정 · AI 자동 켜짐':'로컬 판정'}</strong>
-          ${room.aiChosen&&room.aiAnchor?'“'+escapeHtml(room.aiAnchor)+'”':'상대의 새 답변에서 목표가 확인되면 달성해요.'}
-          <details><summary>대화 힌트</summary>${escapeHtml(quest.hints?.[0]||'')}</details>
-          <div class="reply-controls">${this.snapshot.trophyCount?'<button data-action="shelf">트로피 '+this.snapshot.trophyCount+'</button>':''}<button data-action="reroll" ${this.snapshot.pending?'disabled':''}>↻ 다른 퀘스트</button></div></div>`}
-          <div class="quest-links">
-            <button data-action="view-quests">퀘스트 변경</button>
-            <button data-action="sync-chat">대화 연결</button>
-            ${window.chrome?.runtime?.id?'<button data-action="ask-ai">✧ AI 추천</button>':''}
+          ${waiting?'':`<div class="meter">
+            <div class="reading"><span>${stepLabel}</span><b>${prog}%</b><small>달성 ${room.completed||0}</small></div>
+            <div class="bar-track"><div class="bar-fill bar-prog" style="width:${prog}%"></div></div>
+            <div class="vitals"><span>호감 <b>${score('affection')}</b></span><span>설렘 <b>${score('flutter')}</b></span><span>긴장 <b>${score('tension')}</b></span></div>
           </div>
+          <nav>${tabs}</nav>
+          <div class="guide" role="status">
+            <details><summary>대화 힌트</summary>${escapeHtml(quest.hints?.[0]||'')}</details>
+            ${errNote?'<div style="margin-top:6px;font-size:11.5px;opacity:.85">'+escapeHtml(errNote)+'</div>':''}
+            <div class="reply-controls">${this.snapshot.trophyCount?'<button data-action="shelf">트로피 '+this.snapshot.trophyCount+'</button>':''}<button data-action="reroll" ${this.snapshot.pending?'disabled':''}>↻ 다른 퀘스트</button><button data-action="view-quests">퀘스트 변경</button></div>
+          </div>`}
           <footer>
             <button class="sound-switch" data-action="toggle-bgm" aria-pressed="${settings.bgmEnabled}"><span>♫ 음악</span><b>${settings.bgmEnabled?'ON':'OFF'}</b></button>
             <button class="sound-switch" data-action="toggle-sfx" aria-pressed="${settings.sfxEnabled}"><span>♬ 효과음</span><b>${settings.sfxEnabled?'ON':'OFF'}</b></button>
+            ${window.chrome?.runtime?.id?`<button class="sound-switch" data-action="toggle-ai" aria-pressed="${settings.autoAI}"><span>✦ AI</span><b>${settings.autoAI?'ON':'OFF'}</b></button>`:''}
             <button data-action="view-settings">설정</button>
-            <button data-action="open-studio-preview">${room.lastGoal?"달성 카드":"포토카드"}</button>
           </footer>
         </div>`;
       }
@@ -1090,12 +1099,9 @@ ${ZQ.themes.css}
           <nav aria-label="장면 미리보기">
             <button data-action="preview-success">◇ 성공 연출</button>
             <button data-action="preview-failure">◇ 실패 연출</button>
-            <button data-action="open-studio-preview">포토카드</button>
           </nav>
           <div class="quest-links">
             <button data-action="view-quests">퀘스트 변경</button>
-            <button data-action="sync-chat">대화 연결</button>
-            <button data-action="view-custom">직접 만들기</button>
           </div>
           <footer>
             <button class="sound-switch" data-action="toggle-bgm" aria-pressed="${settings.bgmEnabled}"><span>♫ 음악</span><b>${settings.bgmEnabled?'ON':'OFF'}</b></button>
@@ -1226,8 +1232,8 @@ ${ZQ.themes.css}
           <div class="genre">엔딩 음악 미리 듣기 · ${this.handlers?.getEndingLabel?.() || '현재 장면'}</div>
           <div class="quest-links"><button class="btn" data-action="listen" data-track="cleared">▷ 성공</button><button class="btn" data-action="listen" data-track="failed">▷ 실패</button><button class="btn" data-action="listen" data-track="stop">정지</button></div>
           ${window.chrome?.runtime?.id?`<button class="btn" data-action="toggle-ai">자동 AI 판정 ${settings.autoAI?'ON':'OFF'}</button>
-          <div class="guide">자동 장면에서 입장과 매 답변마다 소개 또는 요약, 최근 발화 일부를 Google에 보내요. 무료 등급에서는 제품 개선에 사용될 수 있어요. 연결 실패 시 로컬로 진행해요.<br>이 탭 · 측정 ${meter.requests}회 · 재사용 ${meter.reused}회 · 미확인 ${meter.unknown}회<br>입력 ${meter.input} / 출력 ${meter.output} (추론 ${meter.thinking} 포함)<br>유료 환산 약 ${cost(meter.input,meter.output)}원 · $1 = 1,400원
-          <details><summary>최근 요청별 사용량</summary>${meter.history.map(r=>r.kind+' · '+(r.cached?'재사용 · 0원':r.known?'입력 '+r.input+' / 출력 '+r.output+' (추론 '+r.thinking+') · '+cost(r.input,r.output)+'원':'미확인')).join('<br>')}</details></div>`:''}
+          <div class="guide">자동 장면에서 입장과 매 답변마다 소개 또는 요약, 최근 발화 일부를 Google에 보내요. 무료 등급에서는 제품 개선에 사용될 수 있어요. 연결 실패 시 로컬로 진행해요.<br>이 탭 · 측정 ${meter.requests}회 · 재사용 ${meter.reused}회 · 미확인 ${meter.unknown}회<br>입력 ${meter.input} / 출력 ${meter.output} (추론 ${meter.thinking} 포함)<br>유료 환산 약 ${cost(meter.input,meter.output)}원 · $1 = 1,400원<br>속도 · 첫 표시 ${meter.timings?.firstReadyMs!=null?meter.timings.firstReadyMs+'ms':'—'} · AI 입장 ${meter.timings?.openingAiMs!=null?meter.timings.openingAiMs+'ms':'—'} · AI 턴 ${meter.timings?.turnAiMs!=null?meter.timings.turnAiMs+'ms':'—'} · 전체 턴 ${meter.timings?.lastTurnMs!=null?meter.timings.lastTurnMs+'ms':'—'}
+          <details><summary>최근 요청별 사용량</summary>${meter.history.map(r=>r.kind+(r.ms!=null?' ('+r.ms+'ms)':'')+' · '+(r.cached?'재사용 · 0원':r.known?'입력 '+r.input+' / 출력 '+r.output+' (추론 '+r.thinking+') · '+cost(r.input,r.output)+'원':'미확인')).join('<br>')}</details></div>`:''}
           ${this.snapshot.trophyCount?'<button class="btn" data-action="shelf">트로피 전시실 열기</button>':''}
         </div>
       `;

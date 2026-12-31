@@ -125,20 +125,11 @@ for(const [id,line,target] of [
     await p.screenshot({clip:{x:1040,y:0,width:360,height:460},path:'docs/screens/scene-'+id+'.png'});
   }
 }
-await p.locator('[data-action=sync-chat]').click();
-await p.locator('#zq-reply').fill('일행이 버스에 올라탔다.');
-await p.waitForTimeout(500);
-await p.screenshot({clip:{x:1040,y:0,width:360,height:490},path:'docs/screens/connect.png'});
-await p.locator('[data-action=view-main]').click();
-await p.locator('[data-action=ask-ai]').click();
-await p.locator('#zq-reply').fill('자리 어떻게 앉을지 정하자.');
-await p.locator('#zq-sync button[type=submit]').click();
-await p.waitForFunction(()=>ZetaQuest.runtime.engine.getSnapshot().room.aiChosen);
 await p.locator('[data-action=view-settings]').click();
 await p.locator('[data-track=cleared]').click();
 await p.waitForFunction(()=>ZetaQuest.runtime.sound.ending?.source);
 await p.locator('[data-track=stop]').click();
-console.log('sync, mock AI and music preview OK');
+console.log('settings and music preview OK');
 await p.evaluate(()=>{
   if(ZetaQuest.runtime.engine.getSnapshot().settings.autoAI)throw Error('Expected opt-in');
   ZetaQuest.runtime.engine.updateSettings({autoAI:true});
@@ -155,6 +146,16 @@ await p.evaluate(()=>ZetaQuest.runtime.adapter.onAiTurn({userText:'어디?',aiTe
 await p.waitForFunction(()=>ZetaQuest.runtime.engine.getRoomState().completed===1);
 assert.deepEqual(await p.evaluate(()=>[window.calls.length,window.calls[1].memory,ZetaQuest.runtime.engine.getRoomState().target]),[2,'좌석 결정','board']);
 console.log('automatic opening, compact memory and one call per turn OK');
+await p.evaluate(()=>{
+  history.pushState({},'', '/ko/rooms/opening-wait');
+  document.querySelector('main').innerHTML='<div id="log"></div><textarea></textarea>';
+});
+await p.waitForFunction(()=>ZetaQuest.runtime.engine.getSnapshot().waiting && !ZetaQuest.runtime.ui.isOpen);
+await p.evaluate(()=>{
+  document.querySelector('#log').innerHTML='<div data-item-index="0">카이젤: 자, 이제 우리 다섯이서 마왕 토벌을 시작해보자고!</div><div data-item-index="1">동료들을 태운 마차는 멀어져 갔고 산길에 짐만 남겨졌다.</div>';
+});
+await p.waitForFunction(()=>!ZetaQuest.runtime.engine.getSnapshot().waiting && ZetaQuest.runtime.ui.isOpen);
+console.log('collapsed waiting pill + immediate opening scene OK');
 await p.goto('http://localhost/demo/sandbox.html');await p.waitForFunction(()=>window.ZetaQuest?.runtime);
 await p.evaluate(()=>{ZetaQuest.runtime.engine.selectQuest('friends');});
 await p.locator('#user-input').fill('안녕');await p.locator('#user-input').press('Enter');
