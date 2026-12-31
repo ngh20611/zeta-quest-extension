@@ -1,0 +1,27 @@
+// The on-disk cache holds identifiers and offsets, never conversation text.
+const fs=require('node:fs');
+const path=require('node:path');
+const {createHash}=require('node:crypto');
+module.exports=function createOpeningCache(folder){
+  const file=path.join(folder,'opening-cache.local.json');
+  let entries=new Map(),recent;
+  try{entries=new Map(JSON.parse(fs.readFileSync(file,'utf8')));}catch{}
+  return {
+    key(parts){return createHash('sha256').update(JSON.stringify(parts)).digest('hex');},
+    get(key,persistent,ids,text){
+      if(recent && recent.until>Date.now() && recent.key===key)return recent.data;
+      const entry=persistent && entries.get(key);
+      if(entry && ids.includes(entry.id) && Number.isInteger(entry.offset) && entry.offset>=0 && entry.length>=2 && entry.length<=36){
+        return {id:entry.id,music:entry.music,verdict:'next',memory:'',anchor:text.slice(entry.offset,entry.offset+entry.length)};
+      }
+    },
+    set(key,persistent,data,text){
+      recent={data,key,until:Date.now()+90000};
+      if(!persistent)return;
+      entries.set(key,{id:data.id,offset:text.indexOf(data.anchor),length:data.anchor.length,music:data.music});
+      if(entries.size>500)entries.delete(entries.keys().next().value);
+      try{fs.writeFileSync(file+'.tmp',JSON.stringify([...entries]));fs.renameSync(file+'.tmp',file);}
+      catch{console.warn('Opening cache unavailable');}
+    }
+  };
+};

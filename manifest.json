@@ -1,0 +1,62 @@
+{
+  "manifest_version": 3,
+  "name": "Zeta Quest — AI Roleplay Quest & Mood Stage",
+  "version": "1.12.0",
+  "description": "제타(zeta-ai.io) 채팅 위에 퀘스트, *지문*/\"대사\" 분리 상태창, 실시간 앰비언트 무드·BGM을 얹는 인터랙티브 롤플레이 플러그인",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://zeta-ai.io/*",
+    "https://*.zeta-ai.io/*",
+    "http://127.0.0.1/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://zeta-ai.io/*",
+        "https://*.zeta-ai.io/*"
+      ],
+      "js": [
+        "src/roleplay-parser.js",
+        "src/orchestra-data.js",
+        "src/sound-stage.js",
+        "src/scene-goals.js",
+        "src/rewards.js",
+        "src/quest-engine.js",
+        "src/dom-adapter.js",
+        "lib/three.min.js",
+        "src/relic.js",
+        "src/film.js",
+        "src/themes.js",
+        "src/cinematic-card.js",
+        "src/hud-ui.js",
+        "src/gallery.js",
+        "src/ai-coordinator.js",
+        "src/main.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "assets/*.webp",
+        "assets/*.mp3",
+        "assets/*.png",
+        "assets/*.mp4"
+      ],
+      "matches": [
+        "https://zeta-ai.io/*",
+        "https://*.zeta-ai.io/*"
+      ]
+    }
+  ],
+  "action": {
+    "default_title": "Zeta Quest",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "src/gemini-worker.js"
+  }
+}
