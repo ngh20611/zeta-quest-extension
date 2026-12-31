@@ -570,6 +570,17 @@
       color: #94A3B8;
     }
 
+    .exports:not([hidden]) { display:grid;grid-template-columns:1fr 1fr;gap:6px;width:min(96%,340px) }
+    .exports .s-btn {font-size:12px;padding:9px 4px}
+    .studio-actions .s-btn {min-height:40px;white-space:nowrap}
+    .studio-actions .primary {min-width:110px}
+    .studio-actions [aria-expanded=true] {border-color:var(--cs-accent)}
+    .studio-actions [data-studio=watch] {padding:0;width:40px;display:grid;place-items:center}
+    .s-btn:focus-visible {outline:2px solid var(--cs-accent);outline-offset:2px}
+    .studio-dismiss {position:fixed;right:20px;top:20px;z-index:8;width:40px;height:40px;padding:0;border-radius:50%;font-size:23px}
+    .studio-actions [hidden] {display:none}
+    .studio-actions [data-studio=next] {position:relative;overflow:hidden}
+    .studio-actions [data-studio=next]::after {content:'';position:absolute;bottom:0;left:0;height:3px;background:#13101e66;width:var(--remaining,100%)}
     .studio-actions {
       display: flex;
       flex-wrap: wrap;
@@ -600,10 +611,7 @@
       color: #09090F;
       font-weight: 800;
     }
-    .s-btn.close {
-      background: transparent;
-      color: #94A3B8;
-    }
+    .s-btn.studio-dismiss {padding:0;border-radius:50%;font-size:23px;background:#171421ed}
     .s-btn:disabled {
       opacity: 0.6;
       cursor: wait;
@@ -665,7 +673,7 @@
      * playCutscene=false 면 포토카드 모달을 즉시 연다.
      */
     openStudio(snapshot, { playCutscene = true, outcome = snapshot.room.status, preview = false, afterClose = null } = {}) {
-      this.close(false);
+      this.close(false, !playCutscene);
       this.afterClose=afterClose;
       this.controller = new AbortController();
       if (preview) snapshot = {...snapshot,preview:true,room:{...snapshot.room,status:outcome}};
@@ -682,20 +690,29 @@
       overlay.appendChild(bgCanvas);
       this.modalMount.appendChild(overlay);
 
+      const dismiss=()=>this.close(Boolean(snapshot.archive || snapshot.room.story));
+      const exit=document.createElement('button');
+      exit.className='s-btn studio-dismiss';
+      exit.dataset.studio='close';
+      exit.setAttribute('aria-label','닫기');
+      exit.title='닫기';
+      exit.textContent='×';
+      exit.onclick=dismiss;
+      overlay.append(exit);
       document.addEventListener('keydown', e => {
-        if (e.key === 'Escape') this.close();
+        if (e.key === 'Escape') dismiss();
       }, {signal:this.controller.signal});
       this._startBackdropParticles(overlay.querySelector('.cutscene-canvas'), art);
 
       // 바깥 배경 클릭 시 닫기
       overlay.addEventListener('click', (e) => {
-        if (e.target === overlay) this.close();
+        if (e.target === overlay) dismiss();
       });
 
       this._prepareRelic(snapshot.ornament?.id || snapshot.quest.theme, snapshot.room.status === 'failed',snapshot.ornament?.palette);
       if (playCutscene && outcome !== 'active' && this.relic &&
           !matchMedia('(prefers-reduced-motion: reduce)').matches) overlay.classList.add('relic-landing');
-      if(playCutscene) this.onEnding?.(outcome);
+      if(playCutscene) this.onEnding?.(outcome, snapshot);
       this._renderPhotocardStage(overlay, snapshot, art, outcome);
     }
 
@@ -891,13 +908,16 @@
           </div>
         </div>
         <div class="studio-hint">zeta에서 만든 이야기 · zeta-ai.io</div>
-        <div class="studio-actions">
-          <button class="s-btn primary" data-studio="png">🖼️ 고화질 PNG 저장</button>
-          <button class="s-btn" data-studio="copy-img">📋 이미지 바로 복사</button>
-          <button class="s-btn" data-studio="watch">연출 다시 보기</button>
+        <div class="exports" id="exports" hidden>
+          <button class="s-btn" data-studio="png">PNG 저장</button>
+          <button class="s-btn" data-studio="copy-img">이미지 복사</button>
           <button class="s-btn" data-studio="video">영상 저장</button>
           <button class="s-btn" data-studio="share">영상 공유</button>
-          <button class="s-btn close" data-studio="close">닫기</button>
+        </div>
+        <div class="studio-actions">
+          <button class="s-btn" data-studio="watch" aria-label="연출 다시 보기" title="연출 다시 보기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a8.3 8.3 0 1 1 1 7M4 4v6h6"/></svg></button>
+          <button class="s-btn" data-studio="options" aria-controls="exports" aria-expanded="false">저장 · 공유</button>
+          <button class="s-btn primary" data-studio="next" hidden>다음 →</button>
         </div>
       `;
       const status = document.createElement('div');
@@ -907,7 +927,7 @@
       if(snapshot.preview && snapshot.archive){shell.querySelector('.studio-hint').textContent='예시 포토카드 · 실제 수집 기록에는 저장되지 않아요.';}
       else if(snapshot.archive){shell.querySelector('.studio-hint').textContent='수집한 퀘스트 카드 · zeta-ai.io';}
       else if(this.afterClose && snapshot.room.story){
-        shell.querySelector('.studio-hint').textContent='닫으면 같은 대화에서 다음 퀘스트가 시작돼요.';
+        shell.querySelector('.studio-hint').textContent='같은 대화에서 이어갈 수 있어요.';
       } else if (snapshot.preview) {
         shell.querySelector('.studio-hint').textContent = '엔딩 미리보기 · zeta-ai.io';
       } else if (snapshot.room.status === 'failed') {
@@ -1001,7 +1021,7 @@
       const pngBtn = shell.querySelector('[data-studio="png"]');
       const copyImgBtn = shell.querySelector('[data-studio="copy-img"]');
 
-      const closeBtn = shell.querySelector('[data-studio="close"]');
+      const nextBtn = shell.querySelector('[data-studio="next"]');
 
       pngBtn.addEventListener('click', () => {
         const link = document.createElement('a');
@@ -1009,7 +1029,7 @@
         link.href = cardCanvas.toDataURL('image/png');
         link.click();
         pngBtn.textContent = '✓ PNG 저장 완료!';
-        setTimeout(() => { pngBtn.textContent = '🖼️ 고화질 PNG 저장'; }, 2000);
+        setTimeout(() => { pngBtn.textContent = 'PNG 저장'; }, 2000);
       });
 
       copyImgBtn.addEventListener('click', async () => {
@@ -1030,26 +1050,62 @@
             copyImgBtn.textContent = 'PNG 저장을 이용해 주세요';
           }
         }
-        setTimeout(() => { copyImgBtn.textContent = '📋 이미지 바로 복사'; }, 2200);
+        setTimeout(() => { copyImgBtn.textContent = '이미지 복사'; }, 2200);
       });
 
       const clip = ZQ.film.clipFor(snapshot, outcome);
       clip.label = '장식 영상';
       const watch = shell.querySelector('[data-studio=watch]');
-      watch.textContent = outcome === 'active' ? '다시 보기' : '연출 다시 보기';
+
+      const options=shell.querySelector('[data-studio=options]');
+      const panel=shell.querySelector('#exports');
+      options.onclick=()=>{
+        panel.hidden=!panel.hidden;
+        options.setAttribute('aria-expanded',String(!panel.hidden));
+        if(!panel.hidden){
+          shell.scrollTop=shell.scrollHeight;
+          pngBtn.focus({preventScroll:true});
+        }else options.focus();
+      };
+      shell.addEventListener('keydown',e=>{
+        if(e.key==='Escape' && !panel.hidden){
+          e.stopPropagation();
+          options.click();
+        }
+      });
       watch.onclick = () => this.openStudio(snapshot, {outcome, preview:!this.afterClose,afterClose:this.afterClose});
       ZQ.film.controls(shell, clip, this.controller.signal);
-      closeBtn.addEventListener('click', () => {
-        const continuing=Boolean(this.afterClose);
-        this.close();
-        if (!continuing && !snapshot.preview && outcome === 'cleared') this.onClearClosed?.();
-      });
+      if(this.afterClose && !snapshot.archive && !snapshot.preview){
+        nextBtn.hidden=false;
+        nextBtn.onclick=()=>this.close(true);
+        const hint=shell.querySelector('.studio-hint');
+        if(!shell.querySelector('[data-studio=extend]'))hint.textContent='12초 뒤 대화로 돌아가요';
+        let left=12000, last=performance.now(), hovering=false;
+        shell.addEventListener('pointermove',e=>{hovering=e.pointerType==='mouse'});
+        shell.addEventListener('pointerleave',()=>{hovering=false});
+        const timer=setInterval(()=>{
+          const now=performance.now(), elapsed=now-last;
+          last=now;
+          if(document.hidden || hovering || !panel.hidden || overlay.classList.contains('relic-landing') ||
+            shell.querySelector(':focus-visible') || shell.querySelector(':active'))return;
+          left-=Math.min(elapsed,250);
+          nextBtn.style.setProperty('--remaining',Math.max(0,left/120)+'%');
+          if(!shell.querySelector('[data-studio=extend]'))hint.textContent=Math.ceil(left/1000)+'초 뒤 대화로 돌아가요';
+          if(left<=0){
+            clearInterval(timer);
+            const finish=()=>{if(overlay.isConnected)overlay.querySelector('[data-studio=close]').click()};
+            if(matchMedia('(prefers-reduced-motion: reduce)').matches)finish();
+            else overlay.animate([{opacity:1},{opacity:0}],{duration:400,fill:'forwards'}).onfinish=finish;
+          }
+        },100);
+        this.controller.signal.addEventListener('abort',()=>clearInterval(timer),{once:true});
+      }
     }
 
-    close(advance=true) {
+    close(advance=true, dismissSound=true) {
       const next=this.afterClose;
       this.afterClose=null;
-      this.onDismiss?.();
+      if(dismissSound) this.onDismiss?.();
       clearTimeout(this.ribbonTimer);
       this.ribbonLayer.replaceChildren();
       this.controller?.abort();

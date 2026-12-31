@@ -106,28 +106,48 @@ const guarded = {
 };
 const mode = document.getElementById('stream-mode');
 let epilogue = 0;
+function scriptFor({quest,room}) {
+  const id=quest.id;
+  const root=id.split('-')[0];
+  const story=stories[id];
+  const bridge=id.includes('-bridge-') && bridges[root];
+  const fallback=(ZetaQuest.DEMO_TURNS[id]||[]).map(t=>[t.user,t.ai]);
+  const branch=story?.guarded || guarded[id] || [];
+  const turns=bridge && id.endsWith('-0') ? [bridge[0],...fallback] : story?.turns || fallback;
+  const ending=bridge ? (id.endsWith('-0')?bridge.slice(1):[]) : story?.ending || finales[root] || [];
+  return {root,branch,turns,ending:room.status==='failed'?[]:ending};
+}
 let timer, busy = false, auto = false;
 function controls() {
-  const {room,nextQuest,settings,quest} = ZetaQuest.runtime.engine.getSnapshot();
+  const snapshot=ZetaQuest.runtime.engine.getSnapshot();
+  const {room,nextQuest,settings,quest}=snapshot;
+  const {branch,ending,turns}=scriptFor(snapshot);
+  mode.querySelector('[value=guarded]').disabled=!branch.length;
+  if(!branch.length && mode.value==='guarded')mode.value='challenge';
+  const active=room.status==='active';
+  const done=active ? room.turnsUsed >= (mode.value==='guarded'?branch:turns).length : !nextQuest && epilogue>=ending.length;
   document.getElementById('music-toggle').textContent = settings.bgmEnabled ? '♫ 음악 ON' : '♫ 음악 OFF';
   const note = document.getElementById('chapter-note');
   note.textContent = room.status !== 'active'
-    ? '자유 대화 · '+(nextQuest ? '다음 이야기 — '+nextQuest.title : '이야기를 계속할 수 있어요')
+    ? nextQuest ? '다음 이야기 · '+nextQuest.title : done ? '이야기 끝 · 대화는 다시 시작할 때까지 남아 있어요' : '후일담 · '+epilogue+' / '+ending.length
     : quest.beats ? quest.title+' · '+quest.beats.map(([name],i)=>(room.beats[i]?'✓ ':'○ ')+name).join('  ')
     : quest.title+' · '+quest.goal;
-  mode.disabled = busy || room.status !== 'active';
-  formEl.querySelector('[type=submit]').disabled = busy;
+  mode.disabled = busy || !active || (room.turnsUsed>0 && branch.length>0);
+  if(done && active)note.textContent='준비된 예시가 끝났어요. 다른 장면도 골라 보세요.';
+  inputEl.disabled=done;
+  formEl.querySelector('[type=submit]').disabled = busy || done;
   streamBtn.disabled = busy && !auto;
-  streamBtn.textContent = auto ? '이번 턴 후 멈춤' : busy ? '응답 판정 중…' : room.status === 'active' ? '⚡ 예시 대화 재생' : nextQuest ? '다음 퀘스트 · '+nextQuest.title : '대화 이어가기';
+  streamBtn.textContent = auto ? '이번 턴 후 멈춤' : busy ? '응답 판정 중…' : done ? '처음부터 다시' : room.status === 'active' ? '⚡ 예시 대화 재생' : nextQuest ? '다음 퀘스트 · '+nextQuest.title : '대화 이어가기';
 }
 function resetChat(snapshot) {
   clearTimeout(timer);
   busy = auto = false;
-  controls();
-  currentScenario = snapshot.quest.baseTheme || snapshot.quest.theme;
+  currentScenario = scriptFor(snapshot).root;
   epilogue = 0;
+  controls();
+  document.getElementById('more-stories').value=stories[currentScenario]?currentScenario:'';
   chatEl.replaceChildren();
-  appendMessage('ai', SCENARIOS[snapshot.quest.id]?.opening || '이야기를 시작해 볼까요?');
+  appendMessage('ai', stories[currentScenario]?.opening || SCENARIOS[currentScenario]?.opening || snapshot.quest.goal);
   document.querySelectorAll('[data-scenario]').forEach(btn =>
     btn.classList.toggle('active',btn.dataset.scenario === snapshot.quest.id));
   ZetaQuest.runtime.adapter._baselineExistingMessages();
@@ -137,20 +157,18 @@ function triggerNextSample(userText = '') {
   if (busy) return;
   const state = engine.getSnapshot();
   if (state.room.status !== 'active') {
-    if (!userText && state.nextQuest) {
+    if (state.nextQuest) {
       engine.startNextQuest();
+      if(userText)triggerNextSample(userText);
       return;
     }
-    const after = {
-      tsundere:['*우산을 살짝 기울인다.* "조금만 더 걸을까?"','*발걸음을 맞춘다.* "응. 네 얘기 더 듣고 싶어."'],
-      obsession:['*문 앞에서 한 발 비켜선다.* "네 생각은 어때?"','*조용히 고개를 끄덕인다.* "천천히 말해도 돼."'],
-      ropan:['*대공이 창가로 시선을 돌린다.* "눈이 오는군. 잠시 쉬었다 갈까?"','*따뜻한 찻잔을 내민다.* "계속 듣고 있소."']
-    };
-    const lines = state.room.status === 'failed' ? ['*잠시 침묵이 흐른다.* "아직 할 말이 남았어?"','*조용히 대답을 기다린다.* "말해 봐."'] : after[currentScenario] || after.obsession;
+    const pair=scriptFor(state).ending[epilogue];
+    if(!pair)return engine.selectQuest(currentScenario);
+    epilogue++;
     busy = true;
     controls();
-    appendMessage('user',userText || '잠깐만, 아직 할 이야기가 있어.');
-    timer = setTimeout(()=>streamAiReply(lines[epilogue++ % lines.length],()=>{
+    appendMessage('user',userText || pair[0]);
+    timer = setTimeout(()=>streamAiReply(pair[1],()=>{
       busy = false;
       controls();
       ZetaQuest.runtime.adapter._baselineExistingMessages();
@@ -158,11 +176,11 @@ function triggerNextSample(userText = '') {
     return;
   }
   const {room,settings} = engine.getSnapshot();
-  const samples = ZetaQuest.DEMO_TURNS[state.quest.id] || ZetaQuest.DEMO_TURNS.tsundere;
-  const lines = guarded[currentScenario] || guarded.tsundere;
-  const sample = samples[room.turnsUsed % samples.length];
-  const [user,ai] = !userText && mode.value === 'guarded'
-    ? lines[room.turnsUsed % lines.length] : [userText || sample.user,sample.ai];
+  const {turns,branch}=scriptFor(state);
+  const lines=mode.value==='guarded' && branch.length ? branch : turns;
+  const pair=lines[room.turnsUsed];
+  if(!pair)return engine.selectQuest(currentScenario);
+  const [user,ai]=[userText||pair[0],pair[1]];
   busy = true;
   auto = !userText && mode.value !== 'single' && !settings.llmApiKey && !!ZetaQuest.DEMO_TURNS[state.quest.id];
   controls();
@@ -171,6 +189,11 @@ function triggerNextSample(userText = '') {
 }
 document.addEventListener('zeta-quest-ready', () => {
   const {engine,ui} = ZetaQuest.runtime;
+  const more=document.getElementById('more-stories');
+  for(const id of Object.keys(stories))more.add(new Option(engine.getQuestById(id).title,id));
+  more.onchange=()=>{if(more.value)engine.selectQuest(more.value)};
+  mode.onchange=controls;
+  ZetaQuest.runtime.studio.onEpilogue=()=>triggerNextSample();
   resetChat(engine.getSnapshot());
   if(location.hash==='#collection')previewCollection();
   document.getElementById('music-toggle').onclick = () => {
@@ -179,12 +202,13 @@ document.addEventListener('zeta-quest-ready', () => {
   };
   const startNext = ui.handlers.onNext;
   ui.handlers.onNext = () => { if (!busy) startNext(); };
-  ui.handlers.onDemoTurn = () => { if (!busy) engine.runDemoTurn(); };
+  ui.handlers.onDemoTurn = () => { if (!busy) { mode.value='single'; triggerNextSample(); } };
   engine.subscribe((snapshot,event) => {
-    if (event === 'quest_changed' || event === 'room_changed') return resetChat(snapshot);
+    if (event === 'quest_changed' || event === 'room_changed' || (event==='context_changed' && currentScenario!==scriptFor(snapshot).root)) return resetChat(snapshot);
     if (event === 'chapter_started' || event === 'quest_extended') {
       clearTimeout(timer);
       busy = auto = false;
+      currentScenario=scriptFor(snapshot).root;
       epilogue = 0;
       ZetaQuest.runtime.adapter._baselineExistingMessages();
       controls();
@@ -192,7 +216,8 @@ document.addEventListener('zeta-quest-ready', () => {
     }
     if (!busy || event === 'settings_changed') { controls(); return; }
     if (!['turn_processed','quest_cleared','quest_failed'].includes(event)) return;
-    const next = auto && event === 'turn_processed';
+    const {turns,branch}=scriptFor(snapshot);
+    const next = auto && event === 'turn_processed' && snapshot.room.turnsUsed < (mode.value==='guarded'?branch:turns).length;
     busy = auto = false;
     controls();
     if (next) {

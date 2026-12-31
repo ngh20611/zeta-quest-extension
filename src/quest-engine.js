@@ -335,7 +335,7 @@
   // Local evidence only. Never award a character action written in the user's own turn.
   function readScene(quest, aiText) {
     const text = aiText.trim();
-    const clauses = text.split(/[.!?。\n]/).map(s=>s.trim()).filter(Boolean);
+    const clauses = text.split(/[.!?。\n]|(?<=않고\s)(?=[^.!?。\n]{0,32}미안해)/).map(s=>s.trim()).filter(Boolean);
     const positive = clauses.filter(line=>!/(않|못\s*해|없|아니|싫|거절|안\s*(믿|좋|만나)|라면|다면|라고 했|척하|거짓)/.test(line));
     const refuse = /보고 싶.{0,8}(없|않)|싫어|그만해|하지 마|거절|저리 가|다가오지|좋아하지 않|믿어.{0,5}없|믿지 않|거두지 않/.test(text);
     const thirdParty = quest.theme==='ropan' && !quest.beats &&

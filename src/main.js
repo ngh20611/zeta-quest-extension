@@ -18,7 +18,7 @@
     const studio = new ZQ.CinematicStudio(() => engine.extendQuest());
 
     studio.prepareSocketHit = (theme, failed) => sound.prepareSocketHit(theme, failed);
-    studio.onEnding = outcome => sound.playEnding(outcome);
+    studio.onEnding = (outcome, snapshot) => sound.playEnding(outcome, snapshot ? sound.scoreFor(snapshot) : sound.score);
     studio.onDismiss = () => sound.stopEnding();
     studio.onSocketHit = () => sound.playSocketHit();
 
@@ -113,6 +113,7 @@
     });
 
     // 엔진 상태 변화 -> UI 렌더링 & 사운드/무드 & 시네마틱 스튜디오 동기화
+    const lastCelebration = new WeakMap();
     engine.subscribe((snapshot, eventType, detail) => {
       if (['room_changed', 'quest_changed', 'quest_extended', 'chapter_started'].includes(eventType)) studio.close(false);
       if (eventType==='turn_processed'||eventType==='player_sent') sound.stopEnding();
@@ -135,7 +136,15 @@
         const room=engine.getRoomState();
         const turn=room.turnsUsed;
         const {outcome,previous}=detail;
-        const result={...snapshot,ornament:detail.earned.ornament,quest:{...detail.earned.quest,title:previous.title,hints:[previous.hint]},
+        if(outcome==='cleared'){
+          if(turn-(lastCelebration.get(room) ?? -Infinity)<3){
+            ui.render(snapshot,eventType);
+            studio.showTurnImpact({tone:'trust',label:previous.title,delta:'달성 · 트로피에 저장'},snapshot.quest.theme);
+            return;
+          }
+          lastCelebration.set(room,turn);
+        }
+        const result={...snapshot,design:detail.earned.design,ornament:detail.earned.ornament,quest:{...detail.earned.quest,title:previous.title,hints:[previous.hint]},
           room:{...snapshot.room,status:outcome,progress:detail.hit?100:0}};
         studio.openStudio(result,{outcome,afterClose:()=>{
           if(room===engine.getRoomState()&&room.turnsUsed===turn){
@@ -148,10 +157,14 @@
       }
       if (eventType==='quest_cleared'||eventType==='quest_failed'){
         const room=engine.getRoomState();
+        ui.render(snapshot,eventType);
         studio.openStudio(snapshot,{afterClose:()=>{
           if(room===engine.getRoomState()){
             engine.startNextQuest();
-            if(engine.getRoomState()===room)engine.autoSelect(adapter.getRecentTexts(16),adapter.description());
+            if(engine.getRoomState()===room){
+              if(engine.liveChat)engine.autoSelect(adapter.getRecentTexts(16),adapter.description());
+              else studio.onEpilogue?.();
+            }
           }
         }});
       } else if (eventType === 'turn_processed') {

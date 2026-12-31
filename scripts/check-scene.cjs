@@ -88,7 +88,7 @@ await p.waitForTimeout(500);
 await p.screenshot({clip:{x:1040,y:0,width:360,height:520},path:'docs/screens/guild-quest.png'});
 await p.evaluate(()=>ZetaQuest.runtime.engine.processTurn({userText:'어떻게 이끌 건데?',aiText:'지휘권을 포기하겠다.'}));
 await p.waitForFunction(()=>!!ZetaQuest.runtime.studio.afterClose);
-assert.equal(await p.evaluate(()=>ZetaQuest.runtime.sound.ending?.name),'end-fall');
+assert.equal(await p.evaluate(()=>ZetaQuest.runtime.sound.ending?.name),'end-adventure-loss');
 await p.keyboard.press('Escape');
 assert.notEqual((await read())[4],'길드 지휘를 맡을 근거 듣기');
 assert.equal((await read())[0],1);

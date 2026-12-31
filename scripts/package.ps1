@@ -16,7 +16,7 @@ $archive=New-Object IO.Compression.ZipArchive($stream,[IO.Compression.ZipArchive
 try {
   foreach ($item in (Get-ChildItem $root -Recurse -File)) {
     $name=$item.FullName.Substring($root.Length+1).Replace('\','/')
-    if ($name -match '^(GUIDE\.md|manifest\.json|popup\.html|src/[^/]+\.js|lib/three\.(min\.js|LICENSE)|demo/endings\.(js|html)|demo/sandbox\.(js|html|endings\.js)|assets/[^/]+\.(mp3|mp4|webp))$') {
+    if ($name -match '^(GUIDE\.md|manifest\.json|popup\.html|src/[^/]+\.js|lib/three\.(min\.js|LICENSE)|demo/endings\.(js|html)|demo/sandbox\.(js|html|stories\.js|endings\.js)|assets/[^/]+\.(mp3|mp4|webp))$') {
       [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive,$item.FullName,$name) | Out-Null
     }
   }

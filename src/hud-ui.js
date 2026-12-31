@@ -722,6 +722,8 @@ ${ZQ.themes.css}
     .genre,.guide strong {color:var(--ink);font-size:11px;font-weight:700}
     .scene h2 {font-size:20px;letter-spacing:-.055em;line-height:1.3;margin:5px 0}
     .objective,.guide {font-size:12.5px;line-height:1.58;color:#d7d4de}
+    .objective .criterion {display:inline-block;margin-right:9px}
+    .criterion.done {color:var(--ink);font-weight:700}
     .reading,.vitals,.dashboard nav,.dashboard footer {display:flex;align-items:center;gap:7px;font-size:12px}
     .reading b {font-size:18px;color:var(--ink);margin-left:auto}
     .reading small,.vitals {color:#bcb8c9;font-size:11.5px}
@@ -1069,10 +1071,10 @@ ${ZQ.themes.css}
             <img class="ornament-preview" src="${artwork}" alt="">
             <div class="genre">${room.autoRecommended?'자동 · ':''}${escapeHtml(quest.genre)}</div>
             <h2>${escapeHtml(quest.title)}</h2>
-            <div class="objective">${escapeHtml(quest.goal.replace(/^\d+턴 안에 /,''))}</div>
+            <div class="objective">${quest.beats ? quest.beats.map(([label],i)=>'<span class="criterion '+(room.beats[i]?'done':'')+'">'+(room.beats[i]?'✓ ':'○ ')+escapeHtml(label)+'</span>').join('') : escapeHtml(quest.goal.replace(/^\d+턴 안에 /,''))}</div>
           </header>
           <div class="meter">
-            <div class="reading"><span>${escapeHtml(quest.id==='tsundere'?'퀘스트 진행도':quest.secondaryLabel || '진행도')}</span>
+            <div class="reading"><span>${escapeHtml(quest.beats?'달성 조건':quest.id==='tsundere'?'퀘스트 진행도':quest.secondaryLabel || '진행도')}</span>
               ${quest.beats ? "<b>"+room.beats.filter(Boolean).length+" / "+quest.beats.length+"</b>" : "<b>"+room.progress+"%</b><small>목표 "+quest.clearThreshold+"%</small>"}</div>
             <div class="bar-track"><div class="bar-fill bar-prog" style="width:${progress}%"></div></div>
             <div class="vitals"><span><i style="background:${moodMeta.dot}"></i>${moodMeta.label}</span>

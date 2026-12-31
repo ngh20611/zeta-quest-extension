@@ -27,21 +27,10 @@
     conversation:'custom'
   }));
 
-  // Independent cues. Pick the emotional register separately from the verdict.
-  const endings = {
-    tender: ['설렘 · 여운','bloom','distance'],
-    quiet: ['안도 · 긴장','dawn','shadow'],
-    epic: ['성취 · 시련','crest','fall'],
-    light: ['일상 · 여행','step','pause']
-  };
-  function endingPair(score,room={},intensity=0,warmth=0){
-    if (room.musicCue==='tense' || room.musicCue==='release' ||
-        ['boundary','part','distress'].includes(room.story) || intensity>=.72) return endings.quiet;
-    if (room.musicCue==='warm' || warmth>=.64) return endings.tender;
-    if (['tsundere','romance','family','lantern'].includes(score)) return endings.tender;
-    if (['obsession','nocturne','repair','mystery','compass'].includes(score)) return endings.quiet;
-    if (['adventure','ropan','nova','rival','stage'].includes(score)) return endings.epic;
-    return endings.light;
+  // Cue identity follows the actual background track, even under a manual theme override.
+  function endingPair(score){
+    const id=Object.hasOwn(ZQ.themes.meta,score)?score:'custom';
+    return [ZQ.themes.meta[id].label,id+'-win',id+'-loss'];
   }
   ZQ.endingPair=endingPair;
 
@@ -52,10 +41,11 @@
       this.bgmEnabled = false;
       this.currentMood = 'neutral';
       this.bgmNodes = null;
+      this.retiring = new Set();
       const unlock = () => {
         if (!this.bgmEnabled) return;
         if (this.ctx?.state === 'suspended') this.ctx.resume().catch(() => {});
-        if (this.track?.paused && !this.track.error) this.track.play().catch(() => {});
+        if (!this.ending && this.track?.paused && !this.track.error) this.track.play().catch(() => {});
       };
       for (const event of ['pointerdown','pointerup','keydown','click','touchend']) root.addEventListener(event,unlock,true);
     }
@@ -65,6 +55,8 @@
         const AudioCtx = root.AudioContext || root.webkitAudioContext;
         if (!AudioCtx) return null;
         this.ctx = new AudioCtx();
+        this.bed = this.ctx.createGain();
+        this.bed.connect(this.ctx.destination);
       }
       if (this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
@@ -74,6 +66,13 @@
 
     setSfxEnabled(enabled) {
       this.sfxEnabled = Boolean(enabled);
+    }
+
+    scoreFor({quest, design = 'auto'}) {
+      const theme = ['lantern','compass','tsundere','obsession','ropan'].includes(quest.theme) ? quest.theme : 'custom';
+      return design === 'auto'
+        ? (Object.hasOwn(sceneScores,quest.sceneScore) ? quest.sceneScore : tracks.get(quest.origin || quest.id) || theme)
+        : Object.hasOwn(ZQ.themes.meta,design) ? design : theme;
     }
 
     setScene({quest, room, climax, design = "auto"}) {
@@ -100,15 +99,15 @@
       if(room.musicCue==='warm' && !setback && this.intensity<.55)this.warmth=Math.max(.64,this.warmth);
       const theme = ['lantern','compass','tsundere','obsession','ropan'].includes(quest.theme) ? quest.theme : 'custom';
       this.level = room.status !== 'active' ? .38 : climax ? .48 : .34;
-      const score = design === 'auto' ? (Object.hasOwn(sceneScores,quest.sceneScore) ? quest.sceneScore : tracks.get(quest.origin || quest.id) || theme) : Object.hasOwn(ZQ.themes.meta,design) ? design : theme;
+      const score = this.scoreFor({quest, design});
       const changed = score !== this.score;
       this.score = score;
-      this.cues = endingPair(score,room,this.intensity,this.warmth);
+      this.cues = endingPair(score);
       this.theme = theme;
       this.currentMood = theme === 'tsundere' ? 'romantic' : theme === 'custom' ? 'neutral' : theme;
       if (this.bgmEnabled && changed) this._startBgm(this.currentMood);
       if (this.track) {
-        this._fade(this.track, this.ending ? this.level*.24 : this.level);
+        if (!this.ending) this._fade(this.track, this.level);
         this._balance(this.track);
         this._shape(this.track);
       }
@@ -128,7 +127,7 @@
         if(track!==this.track) return;
         const bus=ctx.createGain();
         bus.gain.value=0;
-        bus.connect(ctx.destination);
+        bus.connect(this.bed);
         const parts=[violin,cello,bow,null].map(()=>{
           const gain=ctx.createGain();
           gain.gain.value=0;
@@ -188,14 +187,32 @@
       track.bus.gain.setTargetAtTime(this.ending ? 0 : this.level,now,.24);
     }
 
-    async playEnding(outcome) {
+    async playEnding(outcome, score = this.score) {
       if(!this.bgmEnabled || !['cleared','failed'].includes(outcome))return;
-      this.stopEnding();
+      this.stopEnding(false);
       const ctx=this._ensureContext();
       if(!ctx)return;
-      const pair=this.cues || endingPair(this.score);
+      const targetScore=score || this.score;
+      const pair=endingPair(targetScore);
       const name='end-'+pair[outcome==='cleared'?1:2];
       const clip=this.ending={name};
+      // File previews play directly. The extension also routes strings and echo through bed.
+      this.bed.gain.cancelScheduledValues(ctx.currentTime);
+      this.bed.gain.setValueAtTime(0,ctx.currentTime);
+      for(const old of [...this.retiring]){
+        clearInterval(old.fade);
+        old.pause();
+        old.volume=0;
+        old.bus?.disconnect();
+        old.mix?.pulse.stop();
+        old.mix?.output.disconnect();
+        this.retiring.delete(old);
+      }
+      if(this.track){
+        clearInterval(this.track.fade);
+        this.track.pause();
+        this.track.volume=0;
+      }
       try {
         this.endings ||= {};
         this.endings[name] ||= (async()=>{
@@ -211,15 +228,13 @@
         const gain=ctx.createGain();
         source.buffer=buffer;
         source.connect(gain).connect(ctx.destination);
-        gain.gain.value=.38;
+        // Keep perceived level close to the selected recording (integrated LUFS).
+        const trimDb={friends:-6,rival:-4,lantern:-3.5,compass:-1.5,'obsession-win':3,'voyage-loss':3};
+        const db=trimDb[name.slice(4)] ?? trimDb[targetScore] ?? 0;
+        gain.gain.value=.38*10**(db/20);
         Object.assign(clip,{source,gain,started:ctx.currentTime});
-        if(this.track){this._fade(this.track,this.level*.24);this._balance(this.track);}
         source.onended=()=>{if(this.ending===clip)this.stopEnding();};
         source.start();
-        // Restore the bed as the final note fades, before the file's silent tail.
-        const releaseAt={bloom:4.5,distance:4.2,dawn:4.4,shadow:4.7,crest:4.5,fall:5.2,step:3.4,pause:4.5};
-        const duration=releaseAt[name.slice(4)] ?? buffer.duration;
-        clip.timer=setTimeout(()=>{if(this.ending===clip)this.stopEnding();},duration*1000);
       }catch(error){
         delete this.endings[name];
         if(this.ending!==clip)return;
@@ -228,18 +243,25 @@
       }
     }
 
-    stopEnding() {
+    stopEnding(resume=true) {
       const clip=this.ending;
       if(!clip)return;
       this.ending=null;
-      clearTimeout(clip.timer);
       if(clip.source){
-        const now=this.ctx.currentTime;
         clip.source.onended=null;
-        clip.gain.gain.setTargetAtTime(0,now,.12);
-        clip.source.stop(now+.65);
+        clip.source.stop();
+        clip.gain.disconnect();
       }
-      if(this.track){this._fade(this.track,this.level);this._balance(this.track);}
+      if(!resume)return;
+      const now=this.ctx.currentTime;
+      this.bed.gain.cancelScheduledValues(now);
+      this.bed.gain.setValueAtTime(this.bed.gain.value,now);
+      this.bed.gain.setTargetAtTime(1,now,.15);
+      if(this.bgmEnabled && this.track){
+        this.track.play().catch(()=>{});
+        this._fade(this.track,this.level);
+        this._balance(this.track);
+      }
     }
 
     _shape(track) {
@@ -277,7 +299,7 @@
       depth.gain.value = 0;
       pulse.connect(depth).connect(output.gain);
       pulse.start();
-      source.connect(low).connect(high).connect(output).connect(ctx.destination);
+      source.connect(low).connect(high).connect(output).connect(this.bed);
       high.connect(delay).connect(echo).connect(output);
       track.mix = {low,high,echo,pulse,depth,output};
       this._shape(track);
@@ -285,6 +307,7 @@
 
     _fade(track, target) {
       clearInterval(track.fade);
+      if(!target)this.retiring.add(track);
       const start = track.volume;
       const startTime = performance.now();
       track.fade = setInterval(() => {
@@ -293,6 +316,7 @@
         if (t >= 1) {
           clearInterval(track.fade);
           if (!target) {
+            this.retiring.delete(track);
             track.pause();
             track.bus?.disconnect();
             track.mix?.pulse.stop();
@@ -453,7 +477,7 @@
     }
 
     _startBgm(mood) {
-      this._stopBgm();
+      this._stopBgm(true);
       if (this.score) {
         const path = 'assets/' + this.score + '.mp3';
         const track = new Audio();
@@ -467,15 +491,15 @@
         track.volume = 0;
         const play = () => track.play().catch(error => {
           if (this.track !== track) return;
-          if (error.name !== 'NotAllowedError') {
+          if (error.name !== 'NotAllowedError' && error.name !== 'AbortError') {
             this._fade(track, 0);
             this.track = null;
             this._startPad(mood);
           }
         });
-        play();
+        if(!this.ending)play();
         this._arrange(track,this.score);
-        this._fade(track, this.level);
+        if(!this.ending)this._fade(track, this.level);
         return;
       }
       this._startPad(mood);
@@ -516,13 +540,13 @@
       });
 
       filter.connect(masterGain);
-      masterGain.connect(ctx.destination);
+      masterGain.connect(this.bed);
 
       this.bgmNodes = { oscs, lfo, masterGain };
     }
 
-    _stopBgm() {
-      this.stopEnding();
+    _stopBgm(keepEnding=false) {
+      if(!keepEnding)this.stopEnding();
       clearInterval(this.track?.clock);
       this.track?.bus?.gain.setTargetAtTime(0,this.ctx.currentTime,.12);
       if (this.track) {

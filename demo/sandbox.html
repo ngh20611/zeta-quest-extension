@@ -164,6 +164,7 @@
       .composer button {padding:0 8px}
       .chat-wrap {padding-bottom:204px}
     }
+    #more-stories {color-scheme:dark;max-width:190px} #more-stories option{background:#191923;color:#eee}
   </style>
 </head>
 <body>
@@ -185,6 +186,7 @@
     <button class="scenario-btn active" data-scenario="tsundere">♥ 혐관·츤데레 (소꿉친구)</button>
     <button class="scenario-btn" data-scenario="obsession">❖ 집착·피폐·질투 (냉혈 CEO)</button>
     <button class="scenario-btn" data-scenario="ropan">♛ 로판·빙의·생존 (북부 대공)</button>
+    <select class="scenario-btn" id="more-stories" aria-label="다른 예시 선택"><option value="">다른 이야기 10편</option></select>
   </div>
 
   <main class="chat-wrap" id="chat"></main>
@@ -222,6 +224,7 @@
   <script src="../src/ai-coordinator.js"></script>
   <script src="../src/main.js"></script>
 
+  <script src="sandbox.stories.js"></script>
   <script src="sandbox.js"></script>
 </body>
 </html>

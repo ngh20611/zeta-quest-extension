@@ -252,11 +252,13 @@ async function check() {
       assert.ok(fs.statSync('assets/end-'+cue+'.mp3').size>100000);
     }
   }
-  assert.equal(pairs.size,8);
-  assert.equal(ZetaQuest.endingPair('voyage')[1],'step');
-  assert.equal(ZetaQuest.endingPair('voyage',{musicCue:'tense'})[1],'dawn');
-  assert.equal(ZetaQuest.endingPair('adventure',{musicCue:'warm'})[1],'bloom');
-  assert.equal(ZetaQuest.endingPair('romance',{story:'part'})[2],'shadow');
+  assert.equal(pairs.size,36);
+  for(const id of Object.keys(ZetaQuest.themes.meta)){
+    assert.deepEqual(ZetaQuest.endingPair(id,{musicCue:'tense'}).slice(1),[id+'-win',id+'-loss']);
+  }
+  assert.equal(sound.scoreFor({quest:{id:'tsundere',theme:'tsundere'},design:'auto'}),'tsundere');
+  assert.equal(sound.scoreFor({quest:{id:'conversation',theme:'custom',sceneScore:'voyage'},design:'auto'}),'voyage');
+  assert.equal(sound.scoreFor({quest:{id:'tsundere',theme:'tsundere'},design:'nocturne'}),'nocturne');
 
   scene.setRoom('late');
   assert.equal(scene.getSnapshot().quest.id,'conversation');
