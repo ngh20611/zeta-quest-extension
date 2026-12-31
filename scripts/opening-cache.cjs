@@ -11,14 +11,21 @@ module.exports=function createOpeningCache(folder){
     get(key,persistent,ids,text){
       if(recent && recent.until>Date.now() && recent.key===key)return recent.data;
       const entry=persistent && entries.get(key);
-      if(entry && ids.includes(entry.id) && Number.isInteger(entry.offset) && entry.offset>=0 && entry.length>=2 && entry.length<=36){
-        return {id:entry.id,music:entry.music,verdict:'next',memory:'',anchor:text.slice(entry.offset,entry.offset+entry.length)};
+      if(entry && (entry.title || ids.includes(entry.id)) && Number.isInteger(entry.offset) && entry.offset>=0 && entry.length>=2 && entry.length<=64){
+        return {id:entry.id,title:entry.title||'',hint:entry.hint||'',theme:entry.theme||'',progress:entry.progress,music:entry.music,verdict:'next',memory:'',anchor:text.slice(entry.offset,entry.offset+entry.length)};
       }
     },
     set(key,persistent,data,text){
       recent={data,key,until:Date.now()+90000};
       if(!persistent)return;
-      entries.set(key,{id:data.id,offset:text.indexOf(data.anchor),length:data.anchor.length,music:data.music});
+      const offset=text.indexOf(data.anchor);
+      if(offset<0)return;
+      const item={id:data.id,offset,length:data.anchor.length,music:data.music};
+      if(data.title)item.title=data.title;
+      if(data.hint)item.hint=data.hint;
+      if(data.theme)item.theme=data.theme;
+      if(Number.isFinite(data.progress))item.progress=data.progress;
+      entries.set(key,item);
       if(entries.size>500)entries.delete(entries.keys().next().value);
       try{fs.writeFileSync(file+'.tmp',JSON.stringify([...entries]));fs.renameSync(file+'.tmp',file);}
       catch{console.warn('Opening cache unavailable');}

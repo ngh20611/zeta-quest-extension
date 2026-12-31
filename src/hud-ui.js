@@ -741,6 +741,16 @@ ${ZQ.themes.css}
     .dashboard:not(.story) nav button:first-child, .story nav button[aria-pressed=true] {color:var(--ink);border-color:var(--zq-border)}
     .quest-links {display:flex;gap:8px;margin:-6px 0;font-size:12px}
     .quest-links button {padding:5px;color:#d0cede;background:none;border-color:transparent}
+    .story-sub {display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:#b8b3c7}
+    .story-sub details {min-width:0;flex:1}
+    .story-sub summary {cursor:pointer;list-style:none;color:#c9c4d8}
+    .story-sub summary::-webkit-details-marker {display:none}
+    .story-sub summary::before {content:'▸ ';opacity:.7}
+    .story-sub details[open] summary::before {content:'▾ '}
+    .story-sub details p {margin:5px 0 0;color:#dedae8;line-height:1.45}
+    .story-sub .sub-links {display:flex;align-items:center;gap:6px;flex-shrink:0}
+    .story-sub button {padding:3px 7px;font-size:11px;color:#c9c4d8;background:#ffffff08;border:1px solid #ffffff12;border-radius:999px}
+    .story-note {font-size:11px;color:#b8b3c7;opacity:.88;margin-top:-4px}
     .dashboard footer {border-top:1px solid #ffffff17;padding-top:11px;gap:4px}
     .dashboard footer button {font-size:11.5px;color:#bdb9cb;background:none;border-color:transparent}
     .dashboard button[aria-pressed=true] {color:var(--ink);background:#ffffff09}
@@ -1055,12 +1065,11 @@ ${ZQ.themes.css}
             <div class="bar-track"><div class="bar-fill bar-prog" style="width:${prog}%"></div></div>
             <div class="vitals"><span>호감 <b>${score('affection')}</b></span><span>설렘 <b>${score('flutter')}</b></span><span>긴장 <b>${score('tension')}</b></span></div>
           </div>
-          <nav>${tabs}</nav>
-          <div class="guide" role="status">
-            <details><summary>대화 힌트</summary>${escapeHtml(quest.hints?.[0]||'')}</details>
-            ${errNote?'<div style="margin-top:6px;font-size:11.5px;opacity:.85">'+escapeHtml(errNote)+'</div>':''}
-            <div class="reply-controls">${this.snapshot.trophyCount?'<button data-action="shelf">트로피 '+this.snapshot.trophyCount+'</button>':''}<button data-action="reroll" ${this.snapshot.pending?'disabled':''}>↻ 다른 퀘스트</button><button data-action="view-quests">퀘스트 변경</button></div>
-          </div>`}
+          <div class="story-sub" role="status">
+            <details><summary>힌트</summary><p>${escapeHtml(quest.hints?.[0]||'')}</p></details>
+            <div class="sub-links">${this.snapshot.trophyCount?'<button data-action="shelf">🏆 '+this.snapshot.trophyCount+'</button>':''}<button data-action="reroll" ${this.snapshot.pending?'disabled':''}>↻ 다른 목표</button></div>
+          </div>
+          ${errNote?'<div class="story-note">'+escapeHtml(errNote)+'</div>':''}`}
           <footer>
             <button class="sound-switch" data-action="toggle-bgm" aria-pressed="${settings.bgmEnabled}"><span>♫ 음악</span><b>${settings.bgmEnabled?'ON':'OFF'}</b></button>
             <button class="sound-switch" data-action="toggle-sfx" aria-pressed="${settings.sfxEnabled}"><span>♬ 효과음</span><b>${settings.sfxEnabled?'ON':'OFF'}</b></button>
@@ -1234,6 +1243,7 @@ ${ZQ.themes.css}
           ${window.chrome?.runtime?.id?`<button class="btn" data-action="toggle-ai">자동 AI 판정 ${settings.autoAI?'ON':'OFF'}</button>
           <div class="guide">자동 장면에서 입장과 매 답변마다 소개 또는 요약, 최근 발화 일부를 Google에 보내요. 무료 등급에서는 제품 개선에 사용될 수 있어요. 연결 실패 시 로컬로 진행해요.<br>이 탭 · 측정 ${meter.requests}회 · 재사용 ${meter.reused}회 · 미확인 ${meter.unknown}회<br>입력 ${meter.input} / 출력 ${meter.output} (추론 ${meter.thinking} 포함)<br>유료 환산 약 ${cost(meter.input,meter.output)}원 · $1 = 1,400원<br>속도 · 첫 표시 ${meter.timings?.firstReadyMs!=null?meter.timings.firstReadyMs+'ms':'—'} · AI 입장 ${meter.timings?.openingAiMs!=null?meter.timings.openingAiMs+'ms':'—'} · AI 턴 ${meter.timings?.turnAiMs!=null?meter.timings.turnAiMs+'ms':'—'} · 전체 턴 ${meter.timings?.lastTurnMs!=null?meter.timings.lastTurnMs+'ms':'—'}
           <details><summary>최근 요청별 사용량</summary>${meter.history.map(r=>r.kind+(r.ms!=null?' ('+r.ms+'ms)':'')+' · '+(r.cached?'재사용 · 0원':r.known?'입력 '+r.input+' / 출력 '+r.output+' (추론 '+r.thinking+') · '+cost(r.input,r.output)+'원':'미확인')).join('<br>')}</details></div>`:''}
+          <button class="btn" data-action="view-quests">퀘스트 변경</button>
           ${this.snapshot.trophyCount?'<button class="btn" data-action="shelf">트로피 전시실 열기</button>':''}
         </div>
       `;

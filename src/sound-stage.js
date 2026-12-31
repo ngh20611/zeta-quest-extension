@@ -71,7 +71,7 @@
     scoreFor({quest, design = 'auto'}) {
       const theme = ['lantern','compass','tsundere','obsession','ropan'].includes(quest.theme) ? quest.theme : 'custom';
       return design === 'auto'
-        ? (Object.hasOwn(sceneScores,quest.sceneScore) ? quest.sceneScore : tracks.get(quest.origin || quest.id) || theme)
+        ? (Object.hasOwn(ZQ.themes.meta,quest.sceneScore) ? quest.sceneScore : tracks.get(quest.origin || quest.id) || theme)
         : Object.hasOwn(ZQ.themes.meta,design) ? design : theme;
     }
 

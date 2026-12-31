@@ -27,7 +27,7 @@ const send=async(text,n)=>{await p.locator('textarea').fill(text);await p.locato
 await p.waitForFunction(n=>ZetaQuest.runtime.engine.getSnapshot().room.turnsUsed===n,n,{timeout:5500});console.log(await read())};
 await p.waitForTimeout(800);
 await p.screenshot({clip:{x:1040,y:0,width:360,height:540},path:'docs/screens/scene-choice.png'});
-await p.locator('[data-goal=release]').click();
+await p.evaluate(()=>ZetaQuest.runtime.engine.switchGoal('release'));
 assert.match((await read())[4],/손을 놓/);
 await send('응',1);
 await send('응',2);

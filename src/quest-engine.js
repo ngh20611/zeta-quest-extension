@@ -612,10 +612,19 @@
 
     applySuggestion(result){
       const room=this.getRoomState();
-      if(!room.story||this.pending||room.status!=='active'||!Object.hasOwn(ZQ.sceneGoals.goals,result?.id)||
-        room.recentGoals?.includes(result.id))return false;
-      room.target=result.id;
+      const hasGoal=Object.hasOwn(ZQ.sceneGoals.goals,result?.id);
+      const hasTitle=typeof result?.title==='string'&&result.title.trim().length>=2;
+      if(!room.story||this.pending||room.status!=='active'||(!hasGoal&&!hasTitle)||
+        (hasGoal&&!hasTitle&&room.recentGoals?.includes(result.id)))return false;
+      if(hasGoal)room.target=result.id;
+      room.aiTitle=hasTitle?result.title.trim():'';
+      room.aiHint=typeof result?.hint==='string'?result.hint.trim():'';
+      if(result?.theme&&Object.hasOwn(ZQ.themes.meta,result.theme)){
+        room.aiTheme=result.theme;
+        room.worldGenre=ZQ.themes.meta[result.theme].label;
+      }
       room.aiChosen=true;
+      room.fromIntro=false;
       room.memory=result.memory||room.memory;
       room.musicCue=['warm','tense','release'].includes(result.music)?result.music:null;
       room.aiAnchor=result.anchor||'';
@@ -641,6 +650,8 @@
       const room=this.getRoomState();
       if(!room.story || this.pending || !ZQ.sceneGoals.options(room).includes(id))return;
       room.aiChosen=false;
+      room.aiTitle='';
+      room.aiHint='';
       room.target=id;
       rotate(room);
       room.lastCommentary="직접 고른 목표";
@@ -683,7 +694,7 @@
       const earned=this.getSnapshot();
       const {storyChoice,sceneCue,scenes,observeReply}=ZQ.RoleplayParser;
       const event=ZQ.sceneGoals;
-      const previous=event.goals[room.target];
+      const previous=room.aiTitle?{id:room.target||'ai',title:room.aiTitle,hint:room.aiHint||''}:event.goals[room.target];
       room.musicCue=null;
       const incoming=setting([aiText]);
       if(incoming && (!room.sceneScore || incoming===room.nextScore))room.sceneScore=incoming;
@@ -730,14 +741,28 @@
       }
       if(ai){
         const stay=ai.verdict==='stay';
-        if(stay && previous)room.target=previous.id;
-        else if(ai.id!==previous?.id && !room.recentGoals.includes(ai.id) && Object.hasOwn(event.goals,ai.id))room.target=ai.id;
-        else room.target=pool.find(id=>id!==previous?.id && !room.recentGoals.includes(id))||pool[0];
+        if(stay && previous){
+          if(!room.aiTitle)room.target=previous.id;
+        }else if(ai.title){
+          if(previous?.title)room.recentGoals=[previous.title,...(room.recentGoals||[]).filter(x=>x!==previous.title)].slice(0,5);
+          room.aiTitle=ai.title;
+          room.aiHint=ai.hint||'';
+        }else if(ai.id!==previous?.id && !room.recentGoals.includes(ai.id) && Object.hasOwn(event.goals,ai.id)){
+          room.aiTitle='';room.aiHint='';room.target=ai.id;
+        }else{
+          room.aiTitle='';room.aiHint='';room.target=pool.find(id=>id!==previous?.id && !room.recentGoals.includes(id))||pool[0];
+        }
         if(!stay){room.picked=false;room.attempts=0;}
+        if(ai.theme && Object.hasOwn(ZQ.themes.meta,ai.theme) && !room.aiTheme){
+          room.aiTheme=ai.theme;
+          room.worldGenre=ZQ.themes.meta[ai.theme].label;
+        }
         room.aiChosen=true;
         room.memory=ai.memory;
         room.aiAnchor=ai.anchor;
         room.musicCue=ai.music;
+      }else if(hit||failed||stalled||shifted){
+        room.aiTitle='';room.aiHint='';
       }
       room.lastCommentary=failed?'미달성 · '+previous.title:hit?'달성 · '+previous.title:stalled?'세 번의 답변에서 단서가 없어 목표를 바꿨어요.':previous?.id===room.target?'아직 장면이 확인되지 않았어요.':'새 장면에 맞춰 목표를 골랐어요.';
       room.reason='최근 장면 · '+scenes[next][0];
@@ -861,7 +886,8 @@
       if(room.story){
         const [title,goal,hint]=ZQ.RoleplayParser.scenes[room.story];
         const target=ZQ.sceneGoals.goals[room.target];
-        quest={...quest,theme:room.sceneScore ? 'compass' : quest.theme,sceneArt:room.artHistory?.[0],sceneScore:room.sceneScore,title:target?.title||title,goal:target?target.kind+' · 상대 답변에서 확인':goal,hints:[target?.hint||hint],genre:room.worldGenre||'장면 퀘스트',beats:null,secondaryLabel:'장면'};
+        const effectiveScore=room.aiTheme || room.sceneScore;
+        quest={...quest,theme:effectiveScore ? (Object.hasOwn(ZQ.themes.meta,effectiveScore)?effectiveScore:'compass') : quest.theme,sceneArt:room.artHistory?.[0],sceneScore:effectiveScore,title:room.aiTitle||target?.title||title,goal:room.aiTitle?'상대 답변에서 확인':target?target.kind+' · 상대 답변에서 확인':goal,hints:[room.aiHint||target?.hint||hint],genre:room.worldGenre||'장면 퀘스트',beats:null,secondaryLabel:'장면'};
       }
       const displayRoom = {...room};
       if (quest.beats) displayRoom.beats = room.beats || [];

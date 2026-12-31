@@ -4,6 +4,8 @@ const path=require('node:path');
 require('../src/scene-goals.js');
 const instructions=require('node:fs').readFileSync(path.join(__dirname,'scene-director.md'),'utf8');
 const goals=globalThis.ZetaQuest.sceneGoals.goals;
+const THEMES_GUIDE='테마: tsundere(혐관·츤데레)|obsession(집착·피폐·질투)|ropan(로판·황실·궁정)|adventure(판타지·모험·헌터)|mystery(추리·비밀·킬러·범죄)|friends(우정·학원·유쾌한 소동·티키타카)|rival(경쟁·스포츠·승부)|repair(오해·화해·재회)|romance(연애·설렘·일상)|work(직장·오피스·협업)|family(가족·일상)|lantern(위로·치유·따뜻함)|compass(탐험·방향찾기)|voyage(여행·공항·이동)|nova(우주·SF)|stage(공연·아이돌·음악)|nocturne(괴담·공포·스릴러)|custom(일반 자유대화)';
+const VALID_THEMES=new Set(['tsundere','obsession','ropan','adventure','mystery','friends','rival','repair','romance','work','family','lantern','compass','voyage','nova','stage','nocturne','custom']);
 const policy=require('./local-policy.cjs'),ledger=require('./usage-ledger.cjs');
 const provider=require('./gemini-provider.cjs'),createCache=require('./opening-cache.cjs');
 const endpoint=provider.endpoint;
@@ -32,13 +34,13 @@ function createServer(key,request=fetch,folder=path.join(__dirname,'..'),access=
       const dataIn=JSON.parse(raw);
       const {text,exclude=[],current='',memory='',user=''}=dataIn;
       if(['turn','opening'].includes(dataIn.kind))kind=dataIn.kind;
-      if(!Array.isArray(exclude)||exclude.length>10||exclude.some(id=>typeof id!=='string'||!Object.hasOwn(goals,id))||
-        typeof current!=='string'||(current&&!Object.hasOwn(goals,current))||
+      if(!Array.isArray(exclude)||exclude.length>10||exclude.some(x=>typeof x!=='string'||x.length>80)||
+        typeof current!=='string'||current.length>80||
         typeof memory!=='string'||memory.length>180||typeof user!=='string'||user.length>160||
         typeof text!=='string'||!text.trim()||text.length>2400)return send(400,{error:'input'});
-      const ids=Object.keys(goals).filter(id=>id===current||!exclude.includes(id));
-      const system=instructions+'\n'+ids.map(id=>id+'='+goals[id].title).join('|');
-      const payload=JSON.stringify({current,memory:redact(memory),user:redact(user),text:redact(text)});
+      const ids=Object.keys(goals);
+      const system=instructions+'\n'+THEMES_GUIDE;
+      const payload=JSON.stringify({current,exclude:exclude.slice(0,8),memory:redact(memory),user:redact(user),text:redact(text)});
       const identity=typeof dataIn.openingKey==='string'&&/^[0-9a-f]{64}$/.test(dataIn.openingKey)?dataIn.openingKey:'';
       const keyHash=cache.key([endpoint,kind,identity,system,payload,text]);
       const persistent=kind==='opening' && !current && !user && identity;
@@ -56,14 +58,18 @@ function createServer(key,request=fetch,folder=path.join(__dirname,'..'),access=
       const out=result.out;
       const norm=s=>String(s||'').replace(/[\*\s]+/g,' ').trim();
       const anchor=typeof out.anchor==='string'?out.anchor.trim():'';
+      const title=typeof out.title==='string'?out.title.trim().slice(0,32):'';
+      const hint=typeof out.hint==='string'?out.hint.trim().slice(0,70):'';
+      const theme=VALID_THEMES.has(out.theme)?out.theme:'';
+      const validId=typeof out.id==='string'&&ids.includes(out.id)?out.id:'';
       if(anchor.length<2||anchor.length>64||!norm(text).includes(norm(anchor))||
-        !ids.includes(out.id)||typeof out.memory!=='string'||!(current?['hit','fail','stay','shift']:['next']).includes(out.verdict)){
-        console.warn('[Gemini] rejected:',{id:out.id,verdict:out.verdict,anchorLen:anchor.length,matched:norm(text).includes(norm(anchor))});
+        (!title&&!validId)||typeof out.memory!=='string'||!(current?['hit','fail','stay','shift']:['next']).includes(out.verdict)){
+        console.warn('[Gemini] rejected:',{id:out.id,title,verdict:out.verdict,anchorLen:anchor.length,matched:norm(text).includes(norm(anchor))});
         throw Error();
       }
       const rawProg=Number(out.progress);
       const progress=out.verdict==='hit'?100:out.verdict==='fail'?0:Number.isFinite(rawProg)?Math.max(0,Math.min(95,Math.round(rawProg))):(current?40:15);
-      const data={music:['warm','tense','release'].includes(out.music)?out.music:'keep',id:out.id,anchor:anchor.slice(0,40),
+      const data={music:['warm','tense','release'].includes(out.music)?out.music:'keep',id:validId||'ai',title,hint,theme,anchor:anchor.slice(0,40),
         verdict:out.verdict,memory:out.memory.slice(0,80),progress,...counts};
       success=true;
       cache.set(keyHash,persistent,data,text);

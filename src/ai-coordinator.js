@@ -43,7 +43,7 @@ ZQ.createAiCoordinator=function(engine,getAdapter){
           memory:(room.memory||profileBrief()).slice(0,180),user:user.slice(-160)});
         account(current?'턴 판정':'입장',answer,Math.round(performance.now()-t0));
         const norm=s=>String(s||'').replace(/[\*\s]+/g,' ').trim();
-        if(!Object.hasOwn(ZQ.sceneGoals.goals,answer?.id)||!answer.anchor||!norm(text).includes(norm(answer.anchor)))return;
+        if((!answer?.title&&!Object.hasOwn(ZQ.sceneGoals.goals,answer?.id))||!answer.anchor||!norm(text).includes(norm(answer.anchor)))return;
         if(current?['hit','fail','stay','shift'].includes(answer.verdict):answer.verdict==='next')return answer;
       }catch{meter.lastError='offline';}
     }
@@ -61,18 +61,19 @@ ZQ.createAiCoordinator=function(engine,getAdapter){
       },force?10:120);
     }
     async function judge({aiText,userText}){
-      const room=engine.getRoomState(),epoch=route,target=room.target;
-      if(!auto()||!target)return engine.processTurn({aiText,userText});
+      const room=engine.getRoomState(),epoch=route,target=room.target,aiTitle=room.aiTitle||'';
+      const current=aiTitle || ZQ.sceneGoals.goals[target]?.title || target || '';
+      if(!auto()||!current)return engine.processTurn({aiText,userText});
       const finish=answer=>{
         if(pendingTurn!==finish)return;
         pendingTurn=null;
         if(route!==epoch||room!==engine.getRoomState())return;
-        const ai=auto()&&room.target===target?answer:null;
+        const ai=auto()&&room.target===target&&(room.aiTitle||'')===aiTitle?answer:null;
         room.aiChosen=!!ai;
         engine.processTurn({aiText,userText,ai});
       };
       pendingTurn=finish;
-      finish(await decide(room,aiText,target,userText));
+      finish(await decide(room,aiText,current,userText));
     }
 
 return {meter,account,startScene,judge,cancel:()=>pendingTurn?.(),changeRoom:()=>{pendingTurn?.();clearTimeout(opening);route++;opened=false;}};
