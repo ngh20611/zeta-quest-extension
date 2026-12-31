@@ -26,6 +26,7 @@ function createServer(key,request=fetch,folder=path.join(__dirname,'..'),access=
     if(!key)return send(503,{error:'key'});
     if(busy)return send(429,{error:'limit'});
     busy=true;
+    const startedAt=Date.now();
     let counts={},kind='manual',attempted=false,success=false,cached=false;
 
     try{
@@ -122,7 +123,7 @@ function createServer(key,request=fetch,folder=path.join(__dirname,'..'),access=
     }catch{send(502,{error:'service',...counts});}
     finally{
       busy=false;
-      if(attempted||cached)ledger.write(folder,kind,counts,success,cached);
+      if(attempted||cached)ledger.write(folder,kind,counts,success,cached,Date.now()-startedAt);
     }
   });
 }

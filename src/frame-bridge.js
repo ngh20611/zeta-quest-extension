@@ -16,7 +16,8 @@
   let draft = null;
   let lastTyped = '';
   let awaitingReply = false;
-  let lastUserNode = null;
+  let seenUsers = new WeakSet();
+  let initialized = false;
   let pendingNode = null;
   let lastUserText = '';
   let lastNode = null;
@@ -57,10 +58,10 @@
     if (/(^|[\s_-])(user|my-message|mine|outgoing|right)([\s_-]|$)/.test(cls)) return 'user';
     if (/(^|[\s_-])(assistant|bot|character|incoming|ai-message|left)([\s_-]|$)/.test(cls)) return 'ai';
 
-    if (el.querySelector('img, em, [aria-label*="Regenerate"], [aria-label*="재생성"]')) return 'ai';
+    if (el.querySelector('img, svg, button, em, [aria-label*="Regenerate"], [aria-label*="재생성"]')) return 'ai';
 
     try {
-      const descendants = [el, ...Array.from(el.querySelectorAll('div,p,span')).slice(0, 12)];
+      const descendants = [el, ...Array.from(el.querySelectorAll('div,p,span')).slice(0, 16)];
       for (const node of descendants) {
         const style = root.getComputedStyle(node);
         if (style.alignSelf === 'flex-end' || style.justifyContent === 'flex-end' || style.textAlign === 'right') {
@@ -70,7 +71,7 @@
         if (logRect && logRect.width > 240 && rect.width > 0 && rect.width < logRect.width * 0.78) {
           const center = rect.left + rect.width / 2;
           const logCenter = logRect.left + logRect.width / 2;
-          if (center > logCenter + 40) return 'user';
+          if (center > logCenter + 28) return 'user';
         }
       }
     } catch (_) {}
@@ -84,9 +85,9 @@
     const logRect = log.getBoundingClientRect();
     const expected = awaitingReply ? lastUserText : draft?.text;
 
-    // Direct message containers inside [role="log"] (unwrap single wrapper if present)
+    // Unwrap nested single-child layout wrappers inside [role="log"] until the turn list container.
     let container = log;
-    while (container.children.length === 1 && container.firstElementChild.children.length > 1) {
+    while (container.children.length === 1 && container.firstElementChild?.children.length >= 1) {
       container = container.firstElementChild;
     }
 
@@ -101,7 +102,7 @@
         continue;
       }
       const match = expected && !pendingNode?.isConnected && text.replace(/\s/g, '') === expected.replace(/\s/g, '');
-      const role = match || node === pendingNode || node === lastUserNode ? 'user' : classifyRole(node, logRect);
+      const role = match || node === pendingNode || seenUsers.has(node) ? 'user' : classifyRole(node, logRect);
       rows.push({ node, role, text: match ? expected : text });
     }
     return rows;
@@ -110,8 +111,11 @@
   function baseline(rows = collectRows()) {
     lastNode = rows.at(-1)?.node || null;
     lastEndText = rows.at(-1)?.text || '';
+    for (const b of rows) {
+      if (b.role === 'user') seenUsers.add(b.node);
+    }
+    if (rows.length) initialized = true;
     const user = rows.findLast((b) => b.role === 'user');
-    lastUserNode = user?.node || null;
     lastUserText = user?.text || '';
     awaitingReply = false;
     pendingNode = null;
@@ -157,20 +161,25 @@
     const end = rows.at(-1);
     if (!end) return;
 
+    if (!initialized) {
+      syncContext(rows);
+      baseline(rows);
+      return;
+    }
+
     if (!awaitingReply && user) {
       const sent =
         draft &&
         user.text === draft.text &&
-        (user.node !== lastUserNode || rows.filter((b) => b.text === user.text).length > draft.count);
-      const appended =
-        lastNode &&
-        user.node !== lastUserNode &&
-        (lastNode.isConnected ? Boolean(lastNode.compareDocumentPosition(user.node) & 4) : user.text !== lastUserText);
-      if (sent || appended) {
+        (!seenUsers.has(user.node) || rows.filter((b) => b.text === user.text).length > draft.count);
+      const isNewUser = !seenUsers.has(user.node);
+      if (sent || isNewUser) {
+        seenUsers.add(user.node);
         awaitingReply = true;
         lastUserText = user.text;
         pendingNode = user.node;
         draft = null;
+        contextAt = 0;
         post({ type: 'user_turn', text: user.text });
       }
     }
@@ -191,22 +200,23 @@
       return;
     }
 
-    const index = rows.findLastIndex((b) => b.role === 'user' && (b.node === pendingNode || b.text === lastUserText));
+    const index = rows.findLastIndex((b) => b.node === pendingNode || (b.role === 'user' && b.text === lastUserText));
     if (index < 0) return;
-    const tail = rows.slice(index + 1);
-    if (!tail.length || tail.some((b) => b.role !== 'ai')) return;
+    const tail = rows.slice(index + 1).filter((b) => b.role === 'ai');
+    if (!tail.length) return;
     const text = tail.map((b) => b.text).join('\n');
     if (!text || /^[. …]+$/.test(text)) return;
 
     const streaming = document.querySelector(
-      '[data-streaming="true"],[aria-label*="생성 중지"],[aria-label*="응답 중지"],[aria-label*="Stop generating"],[aria-label*="Stop"]'
+      '[data-streaming="true"],[aria-label*="생성 중지"],[aria-label*="응답 중지"],[aria-label*="Stop generating"]'
     );
+    const hasRegenerate = Boolean(tail.at(-1)?.node?.querySelector('button[aria-label*="Regenerate"],button[aria-label*="재생성"]'));
     if (streaming || currentReply !== text) {
       currentReply = text;
       changedAt = Date.now();
       return;
     }
-    if (Date.now() - changedAt < DEBOUNCE_MS) return;
+    if (Date.now() - changedAt < (hasRegenerate ? 350 : DEBOUNCE_MS)) return;
 
     const userText = lastUserText;
     const replies = rows.filter((b) => b.role === 'ai').slice(-16).map((b) => b.text);

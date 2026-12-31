@@ -6,9 +6,10 @@ function measure(usage){
   const thinking=usage.thoughtsTokenCount||0;
   return {input:usage.promptTokenCount,output:usage.candidatesTokenCount+thinking,thinking};
 }
-function write(folder,kind,counts,success,cached){
+function write(folder,kind,counts,success,cached,ms=null){
   const usd=counts.input===undefined?null:(counts.input*prices.input+counts.output*prices.output)/1e6;
   const row={at:new Date().toISOString(),model,kind,success,cached,...counts,prices,usd,krw:usd===null?null:usd*prices.exchange};
+  if(Number.isFinite(ms))row.ms=Math.round(ms);
   fs.appendFile(path.join(folder,'usage.log'),JSON.stringify(row)+'\n',err=>{if(err)console.warn('Usage log unavailable')});
 }
 module.exports={measure,write,model};
