@@ -12,7 +12,7 @@ module.exports=function createOpeningCache(folder){
       if(recent && recent.until>Date.now() && recent.key===key)return recent.data;
       const entry=persistent && entries.get(key);
       if(entry && (entry.title || ids.includes(entry.id)) && Number.isInteger(entry.offset) && entry.offset>=0 && entry.length>=2 && entry.length<=64){
-        return {id:entry.id,title:entry.title||'',hint:entry.hint||'',theme:entry.theme||'',progress:entry.progress,music:entry.music,verdict:'next',memory:'',anchor:text.slice(entry.offset,entry.offset+entry.length)};
+        return {id:entry.id,title:entry.title||'',hint:entry.hint||'',criteria:entry.criteria||[],stats:entry.stats||[],theme:entry.theme||'',progress:entry.progress,music:entry.music,verdict:'next',memory:'',anchor:text.slice(entry.offset,entry.offset+entry.length)};
       }
     },
     set(key,persistent,data,text){
@@ -23,6 +23,8 @@ module.exports=function createOpeningCache(folder){
       const item={id:data.id,offset,length:data.anchor.length,music:data.music};
       if(data.title)item.title=data.title;
       if(data.hint)item.hint=data.hint;
+      if(data.criteria?.length)item.criteria=data.criteria;
+      if(data.stats?.length)item.stats=data.stats;
       if(data.theme)item.theme=data.theme;
       if(Number.isFinite(data.progress))item.progress=data.progress;
       entries.set(key,item);

@@ -24,6 +24,7 @@
   let lastContextKey = '';
   let currentReply = '';
   let changedAt = 0;
+  let contextAt = 0;
   let scanTimer = null;
 
   function post(payload) {
@@ -175,7 +176,15 @@
     }
 
     if (!awaitingReply) {
-      if (!lastContextKey || end.node !== lastNode || end.text !== lastEndText) {
+      if (!lastContextKey) {
+        syncContext(rows);
+        baseline(rows);
+      } else if (end.node !== lastNode || end.text !== lastEndText) {
+        lastNode = end.node;
+        lastEndText = end.text;
+        contextAt = Date.now();
+      } else if (contextAt && Date.now() - contextAt >= 450) {
+        contextAt = 0;
         syncContext(rows);
         baseline(rows);
       }
@@ -226,7 +235,7 @@
   const observer = new MutationObserver(() => scheduleScan());
   observer.observe(document.body, { childList: true, subtree: true, characterData: true });
   setInterval(() => {
-    if (awaitingReply || draft || !lastNode) checkMessages();
+    if (awaitingReply || draft || !lastNode || contextAt) checkMessages();
   }, 250);
   checkMessages();
 })(typeof window !== 'undefined' ? window : globalThis);

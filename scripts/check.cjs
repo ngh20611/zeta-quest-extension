@@ -98,7 +98,7 @@ async function check() {
   rooms.setRoom('old-trip',['휴게소에서 친구들이 간식을 고르고 있다.'], '제주도 수학여행');
   assert.equal(rooms.getSnapshot().room.story,'open');
   assert.equal(rooms.getSnapshot().quest.sceneScore,'voyage');
-  assert.equal(rooms.getSnapshot().quest.genre,'여행 · 이동');
+  assert.equal(rooms.getSnapshot().quest.genre,'설레는 여행');
   assert.equal(rooms.getSnapshot().turnsLeft,null);
   for(const [name,line,target,reply] of samples){
     rooms.setRoom(name,[line]);

@@ -40,10 +40,11 @@ ZQ.createAiCoordinator=function(engine,getAdapter){
         if(room!==engine.getRoomState()||!auto())return;
         const t0=performance.now();
         const answer=await chrome.runtime.sendMessage({type:'zq-scene',text:text.slice(-900),exclude,current,openingKey,
+          criteria:current?(room.aiCriteria||[]):[],prevProgress:current?(room.progress||0):0,stats:current?(room.aiStats||[]):[],
           memory:(room.memory||profileBrief()).slice(0,180),user:user.slice(-160)});
         account(current?'턴 판정':'입장',answer,Math.round(performance.now()-t0));
         const norm=s=>String(s||'').replace(/[\*\s]+/g,' ').trim();
-        if((!answer?.title&&!Object.hasOwn(ZQ.sceneGoals.goals,answer?.id))||!answer.anchor||!norm(text).includes(norm(answer.anchor)))return;
+        if((!answer?.title&&!Object.hasOwn(ZQ.sceneGoals.goals,answer?.id)&&!(current&&answer?.verdict==='stay'))||!answer.anchor||!norm(text).includes(norm(answer.anchor)))return;
         if(current?['hit','fail','stay','shift'].includes(answer.verdict):answer.verdict==='next')return answer;
       }catch{meter.lastError='offline';}
     }

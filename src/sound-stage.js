@@ -90,9 +90,16 @@
       const setback = last?.affection < 0 && last?.tension > 0;
       const warmth = Math.max(room.known?.affection ? (room.affection-50)/32 : 0,room.known?.flutter ? (room.flutter-12)/38 : 0);
       const pressure = room.known?.tension ? (room.tension-20)/43 : 0;
-      this.intensity = sustain * Math.max(0,Math.min(1,pressure + (setback ? .35 : 0)));
+      let aiWarmth = 0, aiPressure = 0;
+      if (Array.isArray(room.aiStats) && room.aiStats.length) {
+        for (const s of room.aiStats) {
+          if (/긴장|위험|위기|살기|공포|경계|압박|의심|거리감|소동|집착|기싸움/.test(s.label)) aiPressure = Math.max(aiPressure, (s.value - 25) / 55);
+          else if (/호감|설렘|신뢰|온기|안도|친밀|진심|인정|여유|호응|몰입|사기|분위기/.test(s.label)) aiWarmth = Math.max(aiWarmth, (s.value - 45) / 40);
+        }
+      }
+      this.intensity = Math.max(sustain * Math.max(0,Math.min(1,pressure + (setback ? .35 : 0))), Math.max(0,Math.min(1,aiPressure)));
       const recentWarmth = history.slice(-2).some(cue=>cue.affection>0 || cue.flutter>0);
-      this.warmth = recentWarmth ? sustain * Math.max(0,Math.min(1,warmth)) : 0;
+      this.warmth = Math.max(recentWarmth ? sustain * Math.max(0,Math.min(1,warmth)) : 0, aiPressure < .6 ? Math.max(0,Math.min(1,aiWarmth)) : 0);
       // A confirmed excerpt may color this turn only. Never infer mood from task completion.
       if(room.musicCue==='release'){this.intensity=0;this.warmth=0;}
       if(room.musicCue==='tense'){this.intensity=Math.max(.72,this.intensity);this.warmth=0;}

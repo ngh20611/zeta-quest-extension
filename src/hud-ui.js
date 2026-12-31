@@ -256,8 +256,10 @@ ${ZQ.themes.css}
       flex-direction: column;
       gap: 11px;
       overflow: hidden;
-      animation: zqSlideIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
       transition: background-color 0.4s ease, border-color 0.4s ease, border-radius 0.3s ease;
+    }
+    .card.enter {
+      animation: zqSlideIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
     /* 상단 시그니처 림 라인 */
     .card::before {
@@ -934,6 +936,7 @@ ${ZQ.themes.css}
     }
 
     _renderAnchor() {
+      const wasVisible = Boolean(this.anchorEl.querySelector('.card'));
       const { room, quest, turnsLeft, urgent, climax, settings } = this.snapshot;
       const themeMeta = THEME_META[visualTheme(this.snapshot)] || THEME_META.custom;
       const pillClasses = ['pill'];
@@ -968,6 +971,7 @@ ${ZQ.themes.css}
         </button>
         ${this.isOpen ? this._renderCardHtml() : ''}
       `;
+      if (!wasVisible && this.isOpen) this.anchorEl.querySelector('.card')?.classList.add('enter');
 
       this._showOrnament();
       const picker=this.anchorEl.querySelector('[data-ornament]');
@@ -1050,11 +1054,16 @@ ${ZQ.themes.css}
         const title=waiting?'대화 확인 중':quest.title;
         const meter=this.handlers?.getMeter?.()||{};
         const ext=Boolean(window.chrome?.runtime?.id);
-        const status=waiting?'최근 답변을 아직 읽지 못했어요.':this.snapshot.pending?'답변이 끝나면 한 턴으로 기록해요.':room.fromIntro?'첫 장면이 보이면 목표를 맞춰요.':room.aiChosen&&room.aiAnchor?'“'+room.aiAnchor+'”':room.lastCommentary?.startsWith('세 번의 답변')?'단서가 없어 새 목표를 추천했어요.':quest.goal;
         const errNote=ext&&settings.autoAI&&meter.lastError?({offline:'로컬 AI 서버 미연결 (node scripts/gemini.cjs)',limit:'AI 호출 한도 초과 · 로컬 판정 중',config:'Gemini 키 설정 확인 필요',service:'AI 응답 지연 · 로컬 판정 중'}[meter.lastError]):ext&&!settings.autoAI?'아래 ✦ AI를 켜면 대화 맥락 판정을 쓸 수 있어요.':'';
         const prog = Math.max(0, Math.min(100, room.progress || 15));
         const delta = room.progressDelta || 0;
-        const stepLabel = this.snapshot.pending ? '답변 확인 중…' : prog >= 75 ? '달성 임박!' : delta < 0 ? '거리가 멀어졌어요' : delta > 0 ? '목표에 가까워졌어요' : '장면 진행도';
+        const deltaTag = delta > 0 ? ` (+${delta}%)` : delta < 0 ? ` (${delta}%)` : '';
+        const stepLabel = this.snapshot.pending ? '답변 평가 중…' : prog >= 75 ? '달성 임박!'+deltaTag : delta < 0 ? '거리가 멀어졌어요'+deltaTag : delta > 0 ? '목표에 가까워졌어요'+deltaTag : '장면 진행도';
+        const status=waiting?'최근 답변을 아직 읽지 못했어요.':this.snapshot.pending?'답변이 끝나면 달성도를 평가해요.':room.fromIntro?'첫 장면이 보이면 목표를 맞춰요.':room.aiReason?room.aiReason:room.aiChosen&&room.aiAnchor?'“'+room.aiAnchor+'”':room.lastCommentary?.startsWith('세 번의 답변')?'단서가 없어 새 목표를 추천했어요.':quest.goal;
+        const criteriaHtml=(room.aiCriteria||[]).length?'<div style="margin-bottom:4px;opacity:.85">'+room.aiCriteria.map((c,i)=>(i+1)+'. '+escapeHtml(c)).join('<br>')+'</div>':'';
+        const vitalsList=room.aiStats?.length
+          ? room.aiStats.map(s=>`<span>${escapeHtml(s.label)} <b>${s.value}</b></span>`).join('')
+          : (THEME_META[visualTheme(this.snapshot)]?.stats||[['호감','affection'],['긴장','tension']]).map(([label,key])=>`<span>${escapeHtml(label)} <b>${score(key)}</b></span>`).join('');
         return `<div class="card dashboard story">
           <header class="scene"><img class="ornament-preview" src="${artwork}" alt="">
             <div class="genre">${waiting?'연결 대기':room.fromIntro?'작품 기반 추천':room.aiChosen?'장면 퀘스트 · ✦ AI':'장면 퀘스트'}</div>
@@ -1063,10 +1072,10 @@ ${ZQ.themes.css}
           ${waiting?'':`<div class="meter">
             <div class="reading"><span>${stepLabel}</span><b>${prog}%</b><small>달성 ${room.completed||0}</small></div>
             <div class="bar-track"><div class="bar-fill bar-prog" style="width:${prog}%"></div></div>
-            <div class="vitals"><span>호감 <b>${score('affection')}</b></span><span>설렘 <b>${score('flutter')}</b></span><span>긴장 <b>${score('tension')}</b></span></div>
+            <div class="vitals">${vitalsList}</div>
           </div>
           <div class="story-sub" role="status">
-            <details><summary>힌트</summary><p>${escapeHtml(quest.hints?.[0]||'')}</p></details>
+            <details><summary>힌트</summary>${criteriaHtml}<p>${escapeHtml(quest.hints?.[0]||'')}</p></details>
             <div class="sub-links">${this.snapshot.trophyCount?'<button data-action="shelf">🏆 '+this.snapshot.trophyCount+'</button>':''}<button data-action="reroll" ${this.snapshot.pending?'disabled':''}>↻ 다른 목표</button></div>
           </div>
           ${errNote?'<div class="story-note">'+escapeHtml(errNote)+'</div>':''}`}

@@ -22,10 +22,10 @@
     star:'별',hourglass:'모래시계',cup:'트로피',key:'열쇠',ring:'반지',sword:'검',home:'집'
   };
   const settings=[
-    ['nova','우주 · SF',/우주선|우주[ ]?정거장|행성[ ]?궤도|성간[ ]?항해|우주[ ]?함대|우주복|함선|은하계/],
-    ['nocturne','괴담 · 공포',/괴담|폐교|유령|귀신|흉가|좀비|아포칼립스|심령|강령술/],
-    ['stage','공연 · 음악',/아이돌|오디션|연습생|안무|데뷔[ ]?무대|리허설|콘서트|공연장|무대[ ]?뒤/],
-    ['voyage','여행 · 이동',/수학여행|공항|비행기|체크인|탑승권|탑승구|여행[ ]?가방|여객기|배낭여행/]
+    ['nova','성간 · SF',/우주선|우주[ ]?정거장|행성[ ]?궤도|성간[ ]?항해|우주[ ]?함대|우주복|함선|은하계/],
+    ['nocturne','심야 괴담',/괴담|폐교|유령|귀신|흉가|좀비|아포칼립스|심령|강령술/],
+    ['stage','무대 위 스포트라이트',/아이돌|오디션|연습생|안무|데뷔[ ]?무대|리허설|콘서트|공연장|무대[ ]?뒤/],
+    ['voyage','설레는 여행',/수학여행|공항|비행기|체크인|탑승권|탑승구|여행[ ]?가방|여객기|배낭여행/]
   ];
   function setting(rows){
     for(const row of rows.slice(-6).reverse()){
@@ -76,7 +76,7 @@
     {
       id: 'tsundere',
       theme: 'tsundere',
-      genre: '혐관·츤데레',
+      genre: '혐관 · 티키타카',
       title: '철벽 무너뜨리기',
       goal: '5턴 안에 차가운 캐릭터의 설렘·동요 반응 끌어내기',
       maxTurns: 5,
@@ -95,7 +95,7 @@
     {
       id: 'obsession',
       theme: 'obsession',
-      genre: '집착·피폐·질투',
+      genre: '위험한 집착',
       title: '붙잡는 손에서 대화로',
       goal: '6턴 안에 상대가 손을 놓고 대화를 제안하게 하기',
       maxTurns: 6,
@@ -114,7 +114,7 @@
     {
       id: 'ropan',
       theme: 'ropan',
-      genre: '로판·빙의·생존',
+      genre: '황실 · 로판',
       title: '파멸 플래그 회피',
       goal: '8턴 안에 적대적 인물(공작·황제·기사단장)의 경계를 풀고 신뢰 얻기',
       maxTurns: 8,
@@ -186,34 +186,34 @@
     adventure:6, mystery:7, comfort:7, rival:8, repair:8
   };
   const sceneQuests = [
-    ['adventure','모험·판타지','동료와 작전 세우기','compass',
+    ['adventure','판타지 · 모험','동료와 작전 세우기','compass',
       ['위험 파악',/위험|적은|약점|함정|괴물|적이|조심/,'앞에 어떤 위험이 있어?','저 앞에 함정이 있어. 조심해.'],
       ['협력 약속',/함께|같이|맡을게|도와줄|엄호|네 편/,'우리 역할을 나눌까?','좋아, 내가 앞을 맡을게. 같이 가자.']],
-    ['mystery','추리·미스터리','숨겨진 단서 찾기','compass',
+    ['mystery','비밀 · 미스터리','숨겨진 단서 찾기','compass',
       ['단서 발견',/단서|흔적|증거|목격|발자국|발견/,'처음 이상했던 게 뭐였어?','이상한 발자국을 발견했어.'],
       ['다음 조사 정하기',/조사하|확인하|찾아보|따라가|추적하|가 보자/,'다음엔 어디부터 살펴볼까?','흔적을 따라가 보자.']],
-    ['friends','우정·학원','같이할 일 정하기','custom',
+    ['friends','청춘 · 소동극','같이할 일 정하기','custom',
       ['활동 제안',/어때|가자|하자|해볼까|할래|갈래/,'다 같이 뭘 하면 재밌을까?','사진을 찍는 건 어때?'],
       ['참여 약속',/나도|같이|함께|참여|끼워|맡을게/,'너도 올 거지?','나도 같이 갈게.']],
-    ['rival','경쟁·성장','라이벌의 인정 받기','ropan',
+    ['rival','라이벌 · 승부욕','라이벌의 인정 받기','ropan',
       ['도전 수락',/승부|덤벼|좋아|받아들|해 보자|붙자/,'한 번 겨뤄 볼래?','좋아, 승부를 받아들이지.'],
       ['실력 인정',/인정|잘했|제법|실력 있|대단|놀랍/,'어땠어? 솔직히 말해 줘.','네 실력은 인정할게.']],
-    ['repair','오해·화해','오해 풀기','obsession',
+    ['repair','엇갈린 재회','오해 풀기','obsession',
       ['속마음 확인',/서운|속상|질투|오해했|걱정했|화났/,'어떤 부분이 제일 마음에 걸렸어?','사실 많이 서운했어.'],
       ['화해 신호',/미안해|사과|풀자|화해|이해했|다시 시작/,'우리 차분하게 다시 얘기할까?','미안해. 이제 오해를 풀자.']],
-    ['romance','연애·일상','다음 만남 약속하기','tsundere',
+    ['romance','설레는 로맨스','다음 만남 약속하기','tsundere',
       ['함께할 마음 확인',/같이|함께|보고 싶|데이트|만나자|좋아해/,'우리 둘이 시간을 보낼까?','나도 같이 있고 싶었어.'],
       ['일정 정하기',/내일|주말|모레|오늘 저녁|[0-9]+시|요일/,'언제가 편해?','이번 주말에 만나자.']],
-    ['comfort','위로·치유','마음을 나눌 시간','lantern',
+    ['comfort','밤의 위로','마음을 나눌 시간','lantern',
       ['고민 듣기',/힘들|힘들었|지쳤|불안|외로|걱정|두려/,'괜찮다면 무슨 일인지 들려줄래?','조금 지쳤어.'],
       ['안도 확인',/고마워|편해졌|안심|괜찮아졌|나아졌/,'답을 찾지 않아도 돼. 곁에 있을게.','고마워. 한결 편해졌어.']],
-    ['family','가족·일상','서로의 하루 나누기','lantern',
+    ['family','따뜻한 일상','서로의 하루 나누기','lantern',
       ['하루 이야기 듣기',/오늘|어제|아까|아침|저녁|하루/,'오늘은 어떤 하루였어?','오늘 아침부터 좀 바빴어.'],
       ['챙겨 주는 말 듣기',/밥 먹|밥은|쉬어|걱정|고맙|고마워|챙겨/,'나도 잠깐 쉬려고. 같이 있을까?','그래, 밥은 먹었어?']],
-    ['work','직장·협업','한 팀으로 일하기','custom',
+    ['work','오피스 드라마','한 팀으로 일하기','custom',
       ['할 일 확인',/업무|보고서|회의|마감|작업|일정|자료/,'오늘 제일 급한 일이 뭘까요?','보고서 마감이 내일이에요.'],
       ['역할 나누기',/맡을|맡아|나눠|도울|도와|부탁|같이/,'제가 맡으면 좋을 부분이 있나요?','자료 정리를 부탁해요.']],
-    ['conversation','자유 대화','서로 알아가기','custom',
+    ['conversation','자유 서사','서로 알아가기','custom',
       ['취향이나 생각 듣기',/나는|내가|난 |좋아|원해|생각해|즐겨/,'요즘 제일 마음이 가는 게 뭐야?','난 요즘 산책을 즐겨.'],
       ['질문 돌려받기',/너는|넌 |그대는|당신은|어때|궁금해/,'나한테도 궁금한 게 있어?','너는 어떤 걸 좋아해?']]
   ].map(([id,genre,title,theme,...steps])=>{
@@ -619,6 +619,11 @@
       if(hasGoal)room.target=result.id;
       room.aiTitle=hasTitle?result.title.trim():'';
       room.aiHint=typeof result?.hint==='string'?result.hint.trim():'';
+      room.aiCriteria=Array.isArray(result?.criteria)?result.criteria.filter(Boolean).slice(0,3):[];
+      if(Array.isArray(result?.stats)&&result.stats.length>=2&&!room.aiStats?.length){
+        room.aiStats=result.stats.slice(0,3).map(s=>({label:String(s.label),value:clamp(Math.round(Number(s.value)||0),0,100)}));
+      }
+      room.aiReason='';
       if(result?.theme&&Object.hasOwn(ZQ.themes.meta,result.theme)){
         room.aiTheme=result.theme;
         room.worldGenre=ZQ.themes.meta[result.theme].label;
@@ -652,6 +657,8 @@
       room.aiChosen=false;
       room.aiTitle='';
       room.aiHint='';
+      room.aiCriteria=[];
+      room.aiReason='';
       room.target=id;
       rotate(room);
       room.lastCommentary="직접 고른 목표";
@@ -747,22 +754,29 @@
           if(previous?.title)room.recentGoals=[previous.title,...(room.recentGoals||[]).filter(x=>x!==previous.title)].slice(0,5);
           room.aiTitle=ai.title;
           room.aiHint=ai.hint||'';
+          room.aiCriteria=Array.isArray(ai.criteria)?ai.criteria.filter(Boolean).slice(0,3):[];
         }else if(ai.id!==previous?.id && !room.recentGoals.includes(ai.id) && Object.hasOwn(event.goals,ai.id)){
-          room.aiTitle='';room.aiHint='';room.target=ai.id;
+          room.aiTitle='';room.aiHint='';room.aiCriteria=[];room.target=ai.id;
         }else{
-          room.aiTitle='';room.aiHint='';room.target=pool.find(id=>id!==previous?.id && !room.recentGoals.includes(id))||pool[0];
+          room.aiTitle='';room.aiHint='';room.aiCriteria=[];room.target=pool.find(id=>id!==previous?.id && !room.recentGoals.includes(id))||pool[0];
         }
         if(!stay){room.picked=false;room.attempts=0;}
         if(ai.theme && Object.hasOwn(ZQ.themes.meta,ai.theme) && !room.aiTheme){
           room.aiTheme=ai.theme;
           room.worldGenre=ZQ.themes.meta[ai.theme].label;
         }
+        if(Array.isArray(ai.stats)&&ai.stats.length>=2){
+          const prev=room.aiStats||[];
+          room.aiStats=ai.stats.slice(0,3).map((s,i)=>({label:prev[i]?.label||String(s.label),value:clamp(Math.round(Number(s.value)||0),0,100)}));
+          room.statDeltas=room.aiStats.map((s,i)=>({label:s.label,delta:prev[i]?s.value-prev[i].value:0})).filter(x=>x.delta!==0);
+        }else room.statDeltas=[];
+        room.aiReason=typeof ai.reason==='string'?ai.reason.trim():'';
         room.aiChosen=true;
         room.memory=ai.memory;
         room.aiAnchor=ai.anchor;
         room.musicCue=ai.music;
       }else if(hit||failed||stalled||shifted){
-        room.aiTitle='';room.aiHint='';
+        room.aiTitle='';room.aiHint='';room.aiCriteria=[];room.aiReason='';
       }
       room.lastCommentary=failed?'미달성 · '+previous.title:hit?'달성 · '+previous.title:stalled?'세 번의 답변에서 단서가 없어 목표를 바꿨어요.':previous?.id===room.target?'아직 장면이 확인되지 않았어요.':'새 장면에 맞춰 목표를 골랐어요.';
       room.reason='최근 장면 · '+scenes[next][0];

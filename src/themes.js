@@ -2,17 +2,24 @@
 (function(root){
 'use strict';
   const THEME_META = {
-    voyage:{icon:'✈',swatch:'#67dbc8',label:'여행 · 이동'},nova:{icon:'✦',swatch:'#90b9ff',label:'우주 · SF'},
-    stage:{icon:'♫',swatch:'#f29acb',label:'공연 · 음악'},nocturne:{icon:'☾',swatch:'#b9a0e9',label:'괴담 · 공포'},
-    adventure:{icon:'⚔',swatch:'#74dcc6',label:'모험 · 판타지'},mystery:{icon:'⌕',swatch:'#87b8bb',label:'추리 · 미스터리'},
-    friends:{icon:'✦',swatch:'#c5abfa',label:'우정 · 학원'},rival:{icon:'◆',swatch:'#65dfca',label:'경쟁 · 성장'},
-    repair:{icon:'✧',swatch:'#df9ea8',label:'오해 · 화해'},romance:{icon:'♥',swatch:'#f6a8ad',label:'연애 · 일상'},
-    work:{icon:'▤',swatch:'#9acbff',label:'직장 · 협업'},family:{icon:'☼',swatch:'#f0c289',label:'가족 · 일상'},
-    tsundere: { icon: '♥', swatch: '#F472B6', label: '로즈 틴트' },
-    obsession: { icon: '❖', swatch: '#F43F5E', label: '크림슨 다크' },
-    ropan: { icon: '♛', swatch: '#FACC15', label: '로열 골드' },
-    lantern:{icon:'☼',swatch:'#ffbf68',label:'등불'},compass:{icon:'✥',swatch:'#50e6d1',label:'나침반'},
-    custom: { icon: '✦', swatch: '#8B5CF6', label: '제타 바이올렛' }
+    voyage:{icon:'✈',swatch:'#67dbc8',label:'설레는 여행',stats:[['설렘','flutter'],['여유','affection']]},
+    nova:{icon:'✦',swatch:'#90b9ff',label:'성간 · SF',stats:[['안정','trust'],['위험','tension']]},
+    stage:{icon:'♫',swatch:'#f29acb',label:'무대 위 스포트라이트',stats:[['몰입','flutter'],['호응','affection']]},
+    nocturne:{icon:'☾',swatch:'#b9a0e9',label:'심야 괴담',stats:[['침착','trust'],['공포','tension']]},
+    adventure:{icon:'⚔',swatch:'#74dcc6',label:'판타지 · 모험',stats:[['신뢰','trust'],['사기','affection'],['위기','tension']]},
+    mystery:{icon:'⌕',swatch:'#87b8bb',label:'비밀 · 미스터리',stats:[['단서','trust'],['의심','flutter'],['위험','tension']]},
+    friends:{icon:'✦',swatch:'#c5abfa',label:'청춘 · 소동극',stats:[['친밀','affection'],['분위기','flutter']]},
+    rival:{icon:'◆',swatch:'#65dfca',label:'라이벌 · 승부욕',stats:[['승부욕','tension'],['인정','trust']]},
+    repair:{icon:'✧',swatch:'#df9ea8',label:'엇갈린 재회',stats:[['진심','affection'],['거리감','tension']]},
+    romance:{icon:'♥',swatch:'#f6a8ad',label:'설레는 로맨스',stats:[['호감','affection'],['설렘','flutter']]},
+    work:{icon:'▤',swatch:'#9acbff',label:'오피스 드라마',stats:[['신뢰','trust'],['압박','tension']]},
+    family:{icon:'☼',swatch:'#f0c289',label:'따뜻한 일상',stats:[['온기','affection'],['안도','trust']]},
+    tsundere: { icon: '♥', swatch: '#F472B6', label: '혐관 · 티키타카', stats:[['호감','affection'],['설렘','flutter'],['긴장','tension']] },
+    obsession: { icon: '❖', swatch: '#F43F5E', label: '위험한 집착', stats:[['집착','flutter'],['경계','tension']] },
+    ropan: { icon: '♛', swatch: '#FACC15', label: '황실 · 로판', stats:[['신뢰','trust'],['주도권','affection'],['긴장','tension']] },
+    lantern:{icon:'☼',swatch:'#ffbf68',label:'밤의 위로',stats:[['온기','affection'],['안도','trust']]},
+    compass:{icon:'✥',swatch:'#50e6d1',label:'미지의 여정',stats:[['단서','trust'],['위험','tension']]},
+    custom: { icon: '✦', swatch: '#8B5CF6', label: '자유 서사', stats:[['호감','affection'],['긴장','tension']] }
   };
 
   function visualTheme(snapshot) {

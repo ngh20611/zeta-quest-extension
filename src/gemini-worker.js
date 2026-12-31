@@ -4,11 +4,11 @@ async function query(msg){
   if(!pair.ok)return {error:'offline'};
   const token=(await pair.json())['x-zq-session'];
   if(!/^[a-f0-9]{64}$/.test(token))return {error:'offline'};
-  const {text,exclude,current,user,memory,openingKey}=msg;
+  const {text,exclude,current,user,memory,openingKey,criteria,prevProgress,stats}=msg;
   const res=await fetch('http://127.0.0.1:17841/scene',{
     method:'POST',redirect:'error',credentials:'omit',signal:AbortSignal.timeout(16000),
     headers:{'Content-Type':'application/json','x-zq-session':token},
-    body:JSON.stringify({text,exclude,current,user,memory,openingKey,kind:current?'turn':memory!==undefined?'opening':'manual'})
+    body:JSON.stringify({text,exclude,current,user,memory,openingKey,criteria,prevProgress,stats,kind:current?'turn':memory!==undefined?'opening':'manual'})
   });
   return res.json();
 }
