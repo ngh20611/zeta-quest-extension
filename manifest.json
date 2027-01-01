@@ -23,6 +23,8 @@
         "src/sound-stage.js",
         "src/scene-goals.js",
         "src/rewards.js",
+        "src/scene-context.js",
+        "src/story-manager.js",
         "src/quest-engine.js",
         "src/dom-adapter.js",
         "lib/three.min.js",
@@ -52,6 +54,7 @@
     {
       "resources": [
         "assets/*.webp",
+        "assets/PretendardVariable.woff2",
         "assets/*.mp3",
         "assets/*.png",
         "assets/*.mp4"

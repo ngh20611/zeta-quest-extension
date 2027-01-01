@@ -75,7 +75,23 @@
   act('space','거리가 벌어지는 순간 보기','*잡은 손을 놓고 한 발 뒤로 물러선다.*',/거리가벌어|뒤로물러|한걸음물러|뒷걸음질/);
   say('lead','단서가 가리키는 대상 듣기','이 흔적은 누구와 이어져 있을까?',/(?:단서|흔적|증거|범인|발자국).{0,30}(?:거야|것같|가리|남긴|짓이|보여|향해)/);
   say('condition','상대의 조건 한 가지 듣기','네가 원하는 조건이 뭐지?',/조건은.{2,}|대신.{1,25}(?:줘|해|한다)|한다면|가져와|넘겨라|필요해|해줘야/);
-  say('plan','다음 일정 듣기','그럼 언제 어디서 볼까?',/(?:내일|오늘|주말|요일|아침|저녁|\d+시).{0,25}(?:보자|만나|하자|갈게|와|어때|좋겠|가능)/);
+  say('plan','둘이 맞출 수 있는 약속 시간 찾기','두 사람의 일정이 겹치는 시간대가 단서예요.',/(?:내일|오늘|주말|요일|아침|저녁|\d+시).{0,25}(?:만나기로|보기로|확정|약속했|만나자|보자|만날게)/);
+  act('photoTogether','함께 찍은 기념사진 남기기','사진에 함께 남고 싶은 사람이 누구인지 떠올려 봐요.',/(?:함께|둘이|같이|단체|우리|둘의).{0,25}(?:사진|셀카).{0,12}(?:찍었|찍혔|남겼|완성|담겼)/);
+  say('include','묻힌 한마디로 대화의 물꼬 트기','방금 대답을 듣지 못한 사람이 있어요.',/(?:셋이|세사람|모두|다같이).{0,18}(?:이야기를나눴|대화에참여했|함께웃었|이야기를나누었)|(?:대화|이야기)에(?:다시)?(?:끼어들었|합류했)/);
+  const challenges={
+    include:{pattern:'관계',cue:/듣지못한척|못들은척|못들은체|듣지못한체|대답을듣지못|소외된|대화에서밀려/,extra:'누구의 말에 아직 답이 없었는지 살펴봐요.',outcome:'대화에서 빠졌던 사람이 다시 참여한다.'},
+    photoTogether:{pattern:'창의',cue:/(?:사진|셀카).{0,16}(?:찍고|찍다가|찍자|찍을|찍어|찍으려)|카메라를들/,extra:'누가 찍어 줄지에 따라 함께 담을 수 있는 사람이 달라져요.',outcome:'함께하는 모습이 사진에 남는다.'},
+    plan:{pattern:'협상',cue:/(?:내일|오늘|주말|요일|일정|몇시|언제).{0,22}(?:만나|보자|시간|가능|약속|어때|비어|맞추)/,extra:'서로 조정할 수 없는 시간부터 살펴봐요.',outcome:'양쪽이 가능한 만남 시간을 합의한다.'}
+  };
+  function fallback(text,exclude=[]){
+    const scene=text.replace(/\s+/g,'');
+    for(const [id,spec] of Object.entries(challenges)){
+      const g=goals[id];
+      if(!spec.cue.test(scene)||exclude.includes(id)||exclude.includes(g.title)||evidence(id,text)||failed(id,text))continue;
+      if(/거절했|싫다고|그만해|하지마|혼자있고싶|찍기싫|찍지마/.test(scene))continue;
+      return {id,title:g.title,hint:g.hint,criteria:[spec.outcome],challenge:{pattern:spec.pattern,extra:spec.extra,level:'도전',source:'local'}};
+    }
+  }
   act('release','붙잡은 손을 놓는 장면 보기','손부터 놓고 얘기하자.',/(?:손(?:목)?|소매|어깨|팔|손아귀).{0,24}(?:놓았|놓는|놓고|놨다|놓습니다|놓음|풀었|푼다|풀고|힘이빠|거둬|떼었|뗀다|뗐다|뗐어|뗀채)/);
   act('eyes','시선이 바뀌는 순간 포착하기','*말을 멈추고 상대의 표정을 살핀다.*',/(?:시선|눈길|눈동자|고개|눈을).{0,16}(?:돌린|돌렸|피했|피한|마주|들었|든다|떨군|숙인|숙였|내리|올려|옮긴|향했|고정)/);
   act('phone','휴대폰을 꺼내는 장면 보기','그때 온 연락, 지금 확인할 수 있어?',/(?:휴대폰|핸드폰|스마트폰|전화기|폰을).{0,18}(?:꺼내|꺼냈|내밀|건넨|확인했|켜고|들었)/);
@@ -126,7 +142,7 @@
       park:/공원|산책로/, seated:/벤치|의자|소파/, outside:/골목|거리에서|길거리|길가|광장/,
       weapon:/검을|칼을|총을|무기|활을/, indoor:/교실|카페|회의실|연회장|사무실|거실|식당|도서관/,
       ice:/아이스크림/,phone:/전화|연락|휴대폰|핸드폰/,danger:/전투|던전|무기|검을|기사단|마왕/,
-      mystery:/탐정|단서|증거|수사|범인/,work:/직장|업무|보고서|회의안건|마감/,schedule:/수업|약속|만날|데이트|동아리/
+      mystery:/탐정|단서|증거|수사|범인/,work:/직장|업무|보고서|회의안건|마감/,schedule:/내일뭐할까|다음데이트|(?:내일|주말|요일|일정|몇시|언제).{0,22}(?:만나|보자|시간|가능|약속|어때|비어|맞추)/
     }).filter(([,re])=>re.test(t)).map(([id])=>id);
   }
   function sentences(text){
@@ -136,7 +152,7 @@
     const g=goals[id];
     if(!g)return false;
     return sentences(reply).some(s=>{
-      if(/[?？]$/.test(s) && !(id==='plan' && /어때|볼까|가능해/.test(s)))return false;
+      if(/[?？]$/.test(s))return false;
       if(/결정했어도|기로할까|기로고민/.test(s))return false;
       if(id==='duty' && /안(?:할게|맡|하겠|들게)/.test(s))return false;
       if(g.kind!=='대사' && /지마|지말/.test(s))return false;
@@ -153,13 +169,14 @@
     const adventure=has('danger')||['adventure','ropan'].includes(room.questId);
     const debate=has('doubt')||room.story==='answer'||room.story==='explain';
     const setting=room.contextTags?.slice().reverse().flat().find(tag=>Object.hasOwn(settings,tag) && !(tag==='supplies' && has('route')));
-    const sayId=room.story==='boundary'?'pain':room.story==='part'?'contact':room.story==='pause'?'plan':room.openDecision || (has('third') && debate?'why':debate?'wish':setting || (has('mystery')||room.questId==='mystery'?'lead':
-      has('work')||room.questId==='work'?'condition':has('schedule')?'plan':room.worldGoal || (adventure?'condition':room.questId==='rival'?'rule':
-      room.questId==='family'?'memory':['friends','romance'].includes(room.questId)?'plan':
+    const sayId=room.story==='boundary'?'pain':room.story==='part'?'contact':room.story==='pause'?'space':room.openDecision || (has('third') && debate?'why':debate?'wish':setting || (has('mystery')||room.questId==='mystery'?'lead':
+      has('work')||room.questId==='work'?'condition':room.contextTags?.at(-1)?.includes('schedule')?'plan':room.worldGoal || (adventure?'condition':room.questId==='rival'?'rule':
+      room.questId==='family'?'memory':['friends','romance'].includes(room.questId)?'choice':
       room.questId==='comfort'||room.story==='distress'?'wish':'choice')));
     const action=room.story==='part'?'space':room.story==='boundary'?'space':has('grasp')?'release':has('luggage')?'carry':has('ice')?'ice':has('phone')?'phone':has('weapon')?'ready':has('mystery')?'show':has('supplies')?'inspect':'eyes';
     const place=room.story==='part'?'exit':has('transit')?'board':has('park')?'park':adventure?'explore':has('outside')?'seat':has('seated')||has('indoor')?'exit':'inside';
-    const pool=[sayId,action,place,...(has('command')||has('mission')||room.worldGoal==='mission'?['mission','teams','duty']:[]),debate?'account':'choice','eyes','exit',has('seated')?'inside':'seat','wish','show','account','space','inside'];
+    const cue=room.contextTags?.at(-1)?.find(x=>x==='include'||x==='photoTogether');
+    const pool=[...(cue&&!['boundary','part','pause'].includes(room.story)&&!room.openDecision?[cue]:[]),sayId,action,place,...(has('command')||has('mission')||room.worldGoal==='mission'?['mission','teams','duty']:[]),debate?'account':'choice','eyes','exit',has('seated')?'inside':'seat','wish','show','account','space','inside'];
     const available=[...new Set(pool)].filter(id=>!room.recentGoals?.includes(id) && !(id==='inside' && has('indoor')));
     // Keep a selectable alternative in each category even after several hits.
     for(const kind of ['대사','행동','장소']){
@@ -178,6 +195,8 @@
   function record(room,text){
     updateDecision(room,text);
     const tags=cues(text);
+    const local=fallback(text);
+    if(local&&local.id!=='plan')tags.unshift(local.id);
     const boarded=evidence('board',text)||/호텔에|숙소에|하차했|착륙했/.test(text.replace(/\s+/g,''));
     const carried=evidence('carry',text);
     const moved=['park','exit','inside','explore'].some(id=>evidence(id,text));
@@ -193,5 +212,10 @@
       !(row!==tags && (moved || tags.includes('park') || tags.includes('outside')) && tag==='indoor') && !(released && tag==='grasp') && !(moved && ['park','seated','outside','ice'].includes(tag))));
     room.recentGoals=[...new Set([...Object.keys(goals).filter(id=>evidence(id,text)),...(room.recentGoals||[])])].slice(0,3);
   }
-  ZQ.sceneGoals={goals,options,select,record,evidence,failed};
+  // Platform onboarding is not a story action. Keep narrative uses of profiles.
+  function profileSetup(value){
+    const text=String(value||'').replace(/[\s*·"'“”]/g,'');
+    return /프로필(?:을|로|을함께|을직접)?(?:선택|설정|등록|변경|만들|고르|골라|정하기|꾸미기|생성|적용)|(?:공동|공용|추천|대화|채팅)프로필(?:을|로)?(?:결정|합의|정하|맞추|시작)|^(?:추천)?(?:공동|공용|대화|채팅)프로필$/.test(text);
+  }
+  ZQ.sceneGoals={goals,fallback,challenges,options,select,record,evidence,failed,profileSetup};
 })(typeof window!=='undefined'?window:globalThis);

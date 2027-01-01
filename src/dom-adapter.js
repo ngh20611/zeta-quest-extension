@@ -46,9 +46,10 @@
     }
   }
 
+  const overlays='dialog,[role="dialog"],[role="listbox"],[role="menu"],[aria-modal="true"],[data-profile-picker]';
   function isInsideIgnoredArea(el) {
     if (!el || el.nodeType !== 1) return true;
-    if (el.closest('#zeta-quest-root')) return true;
+    if (el.closest('#zeta-quest-root,'+overlays)) return true;
     if (el.closest('header, nav, footer, form, textarea, input, button')) return true;
     return false;
   }
@@ -57,8 +58,12 @@
     if (!el) return '';
     // 버튼 라벨(복사, 재생성 등)을 제외한 본문 텍스트 추출
     const clone = el.cloneNode(true);
-    clone.querySelectorAll('button, svg, time, [aria-hidden="true"]').forEach((n) => n.remove());
-    return (clone.textContent || '').replace(/\s+/g, ' ').trim();
+    clone.querySelectorAll('button, svg, time, [role=button], [aria-hidden="true"],'+overlays).forEach((n) => n.remove());
+    const text=(clone.textContent || '').replace(/\s+/g, ' ').trim();
+    if(text.length<90 && ZQ.sceneGoals.profileSetup(text) &&
+       /^(?:추천|공동|공용|내 |나의 |사용할 |대화|채팅|프로필|이 대화)/.test(text) &&
+       !/했다|했다며|하자고|했어|며 |더니/.test(text))return '';
+    return text;
   }
 
   /**
@@ -149,7 +154,7 @@
       if(this.isProfile()){
         const content=(document.querySelector('main')||document.body).innerText;
         const section=content.split(/(?:^|\n)\s*(?:소개|세계관)\s*\n/).slice(1).join('\n');
-        const details=section.split(/\n\s*(?:댓글|추천 작품|추천 캐릭터|이어[서 ]*대화하기|대화 시작하기)\s*(?:\n|$)/)[0];
+        const details=section.split(/\n\s*(?:댓글|추천 작품|추천 캐릭터|추천 대화 프로필|대화 프로필 선택|이어[서 ]*대화하기|대화 시작하기)\s*(?:\n|$)/)[0];
         const heading=content.split(/추천 대화 프로필|댓글|설정집|\n\s*소개\s*\n/)[0];
         return [title,heading.slice(0,220),details.slice(0,12000)||document.querySelector('meta[name="description"]')?.content?.slice(0,300)].filter(Boolean).join(' ');
       }

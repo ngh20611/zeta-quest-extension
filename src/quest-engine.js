@@ -17,7 +17,8 @@
 
   // A quest selects an object, while theme, score and finish stay independent.
   const ornaments=ZQ.ornaments={
-    tsundere:'하트 로켓',obsession:'하트',ropan:'왕관',custom:'프리즘',lantern:'등불',compass:'나침반',
+    tsundere:'꽃 로켓',obsession:'가넷 하트',moon:'별빛 초승달',butterfly:'비취 나비',
+    ropan:'왕관',custom:'프리즘',lantern:'등불',compass:'나침반',
     voyage:'여행 가방',nova:'고리 행성',stage:'마이크',nocturne:'촛불',
     star:'별',hourglass:'모래시계',cup:'트로피',key:'열쇠',ring:'반지',sword:'검',home:'집'
   };
@@ -559,7 +560,7 @@
       this.roomId = roomId || 'default';
       const saved = this.data.rooms[this.roomId];
       const id = ZQ.RoleplayParser.recommendQuestId(recentTexts,description);
-      if (!saved || (saved.autoRecommended && !saved.turnsUsed && saved.status==='active')) {
+      if (!saved || (saved.autoRecommended && !saved.turnsUsed && !saved.arc && saved.status==='active')) {
         this.data.rooms[this.roomId] = this._createRoomState(id,true);
       } else if (saved.autoRecommended && saved.status==='active' && description && id!=='conversation') {
         saved.questId = id;
@@ -595,6 +596,12 @@
 
     _seedGoals(room,replies){
       if(!room.story)return;
+      room.progress=room.progressDelta=0;
+      room.goalUpdate=null;
+      room.challenge=null;
+      room.aiTitle=room.aiHint=room.aiReason=room.aiAnchor='';
+      room.aiCriteria=[];
+      room.sceneContext=null;
       room.target=null;
       room.aiChosen=false;
       room.picked=false;
@@ -612,30 +619,36 @@
 
     applySuggestion(result){
       const room=this.getRoomState();
+      if(ZQ.sceneGoals.profileSetup(result?.title))return false;
+      if(this.chapterBlocked())return false;
       const hasGoal=Object.hasOwn(ZQ.sceneGoals.goals,result?.id);
       const hasTitle=typeof result?.title==='string'&&result.title.trim().length>=2;
       if(!room.story||this.pending||room.status!=='active'||(!hasGoal&&!hasTitle)||
         (hasGoal&&!hasTitle&&room.recentGoals?.includes(result.id)))return false;
       if(hasGoal)room.target=result.id;
+      room.goalUpdate=null;
+      room.challenge=result.challenge||null;
       room.aiTitle=hasTitle?result.title.trim():'';
       room.aiHint=typeof result?.hint==='string'?result.hint.trim():'';
       room.aiCriteria=Array.isArray(result?.criteria)?result.criteria.filter(Boolean).slice(0,3):[];
       if(Array.isArray(result?.stats)&&result.stats.length>=2&&!room.aiStats?.length){
         room.aiStats=result.stats.slice(0,3).map(s=>({label:String(s.label),value:clamp(Math.round(Number(s.value)||0),0,100)}));
       }
-      room.aiReason='';
+      room.sceneContext=ZQ.sceneContext?.read(result.context)||null;
+      room.aiReason=result.corrected?'상황을 확인해 내 역할에 맞는 목표를 골랐어요.':'';
       if(result?.theme&&Object.hasOwn(ZQ.themes.meta,result.theme)){
         room.aiTheme=result.theme;
         room.worldGenre=ZQ.themes.meta[result.theme].label;
       }
       room.aiChosen=true;
+      if(this.liveChat && this.data.settings.autoAI && hasTitle)this.ensureChapter();
       room.fromIntro=false;
       room.memory=result.memory||room.memory;
       room.musicCue=['warm','tense','release'].includes(result.music)?result.music:null;
       room.aiAnchor=result.anchor||'';
       room.picked=false;
       room.attempts=0;
-      room.progress=Number.isFinite(result.progress)?clamp(Math.round(result.progress),0,95):15;
+      room.progress=0;
       room.progressDelta=0;
       room.lastCommentary='Gemini 추천';
       rotate(room);Storage.save(this.data);
@@ -645,6 +658,22 @@
 
     reroll(){
       const room=this.getRoomState();
+      if(this.pending||this.chapterBlocked())return;
+      const options=room.challenge?.alternatives?.filter(g=>!ZQ.sceneGoals.profileSetup(g.title));
+      if(options?.length&&this.data.settings.autoAI){
+        const [next,...rest]=options;
+        const {alternatives:unused,...current}=room.challenge;
+        const previous={title:room.aiTitle,hint:room.aiHint,criteria:room.aiCriteria,context:room.sceneContext,challenge:current};
+        this.applySuggestion({...next,challenge:{...next.challenge,alternatives:[...rest,previous]}});
+        return;
+      }
+      const alternatives=ZQ.sceneContext?.options(room.sceneContext);
+      if(room.aiTitle&&this.data.settings.autoAI&&alternatives?.length){
+        const index=alternatives.findIndex(g=>g.title===room.aiTitle);
+        const goal=alternatives[(index+1)%alternatives.length];
+        this.applySuggestion({...goal,context:{...room.sceneContext,aim:goal.aim}});
+        return;
+      }
       const pool=ZQ.sceneGoals.options(room);
       if(room.target)room.skipped=[room.target,...(room.skipped||[])].slice(0,3);
       const next=pool[(pool.indexOf(room.target)+1)%pool.length];
@@ -655,13 +684,17 @@
       const room=this.getRoomState();
       if(!room.story || this.pending || !ZQ.sceneGoals.options(room).includes(id))return;
       room.aiChosen=false;
+      room.goalUpdate=null;
+      room.challenge=null;
       room.aiTitle='';
       room.aiHint='';
       room.aiCriteria=[];
       room.aiReason='';
       room.target=id;
+      room.progress=room.progressDelta=0;
       rotate(room);
       room.lastCommentary="직접 고른 목표";
+      room.sceneContext=null;
       room.picked=true;
       room.attempts=0;
       Storage.save(this.data);
@@ -697,7 +730,62 @@
       this.emit('context_changed');
     }
 
+    ensureChapter(){
+      const r=this.getRoomState();
+      if(!r.arc){
+        const high=Math.max(0,...(this.data.shelves[this.roomId]||[]).map(card=>card.chapterId||0));
+        r.arc=ZQ.storyManager.create(high+1);
+      }
+      return r.arc;
+    }
+
+    chapterBlocked(){
+      const r=this.data.rooms[this.roomId];
+      return !!(r?.story && r.arc && r.arc.status!=='active');
+    }
+
+    chapterAction(op,id){
+      const r=this.getRoomState(),m=ZQ.storyManager;
+      if(!r.story||!m)return false;
+      const c=r.arc;
+      if(!c){
+        if(op!=='begin')return false;
+        this.ensureChapter();
+      }else if(op==='next'||op==='move'||op==='restore'){
+        if(op==='next'&&!['failed','cleared','stopped','paused'].includes(c.status))return false;
+        if(op==='move'&&c.candidate?.type!=='detour')return false;
+        const history=r.history??=[];
+        const prior=history.find(x=>x.id===id);
+        if(op==='restore'&&(!prior||!['paused','stopped'].includes(prior.status)))return false;
+        const detour=op==='move'?c.candidate:null;
+        if(c.status==='review')m.change(c,'continue');
+        if(c.status==='active')m.change(c,'pause');
+        if(['paused','stopped'].includes(c.status)){
+          c.goal=Object.fromEntries(['target','sceneContext','challenge','aiTitle','aiHint','aiCriteria','aiReason','aiChosen','memory','picked','progress','progressDelta','attempts'].map(k=>[k,r[k]]));
+        }
+        if(op==='restore')history.splice(history.indexOf(prior),1);
+        history.unshift(c);
+        r.arc=op==='restore'?prior:m.create(Math.max(...history.map(x=>x.id))+1);
+        if(op==='restore')m.change(prior,'resume');
+        if(detour)m.advance(r.arc,{...detour,type:'discover',ref:0},detour.action,detour.quote,detour.turn);
+        r.challenge=null;r.goalUpdate=null;
+        r.aiTitle=r.aiReason=r.aiHint=r.aiAnchor=r.memory='';
+        r.sceneContext=null;r.aiCriteria=[];r.aiChosen=r.picked=false;r.attempts=r.progress=r.progressDelta=0;
+        if(prior?.goal&&op==='restore'){
+          Object.assign(r,prior.goal);delete prior.goal;
+        }else{
+          r.target=null;ZQ.sceneGoals.select(r);
+        }
+      }else if(!m.change(c,op))return false;
+      this.pending=null;
+      Storage.save(this.data);
+      this.emit('context_changed');
+      return true;
+    }
+
     _storyTurn(room,userText,aiText,ai){
+      if(this.chapterBlocked())return this.getSnapshot();
+      if(this.liveChat && ai && this.data.settings.autoAI && ZQ.storyManager)this.ensureChapter();
       const earned=this.getSnapshot();
       const {storyChoice,sceneCue,scenes,observeReply}=ZQ.RoleplayParser;
       const event=ZQ.sceneGoals;
@@ -708,8 +796,13 @@
       room.nextScore=incoming;
       room.fromIntro=false;
       room.skipped=[];
-      const hit=previous && (ai?ai.verdict==='hit':event.evidence(previous.id,aiText));
-      const failed=previous && !hit && (ai?ai.verdict==='fail':event.failed(previous.id,aiText));
+      // A generated title has no corresponding local evidence rule.
+      if(room.picked&&ai?.verdict==='shift'&&ai.focus==='moved')ai={verdict:'stay',progress:room.progress,reason:'직접 고른 목표를 유지했어요.',memory:room.memory};
+      room.goalUpdate=null;
+      const unverified=!!room.aiTitle && !ai&&room.challenge?.source!=='local';
+      const priorChallenge=room.challenge;
+      const hit=previous && !unverified && (ai?ai.verdict==='hit':event.evidence(previous.id,aiText));
+      const failed=previous && !unverified && !hit && (ai?ai.verdict==='fail':event.failed(previous.id,aiText));
       event.record(room,aiText);
       if(previous)room.attempts=(room.attempts||0)+1;
       if(failed){
@@ -735,23 +828,31 @@
       room.decision=valid ? choice : '';
 
       room.story=next;
-      const stalled=!ai && !hit && !failed && room.attempts>=3 && !room.picked;
+      const stalled=!ai && !unverified && !hit && !failed && room.attempts>=3 && !room.picked;
       room.aiChosen=false;
       const pool=event.options(room);
       const shifted=pool[0]!==room.target && (cue==='boundary' || (!room.picked &&
         (pool[0]===room.openDecision || next==='part' || next==='pause' || pool.indexOf(room.target)>2)));
-      if(!ai && shifted && !stalled)room.target=null;
-      if(!ai && (hit || stalled || shifted || !room.target || !pool.includes(room.target))){
+      if(!ai && !unverified && shifted && !stalled)room.target=null;
+      if(!ai && !unverified && (hit || stalled || shifted || !room.target || !pool.includes(room.target))){
         room.picked=false;
         room.aiChosen=false;
         event.select(room,stalled);
       }
+      if(priorChallenge?.pattern&&(hit||failed||ai?.verdict==='shift')){
+        const entry={pattern:priorChallenge.pattern,source:priorChallenge.source,turns:room.attempts,
+          easy:!!(hit&&ai?.easy&&room.attempts===1),result:ai?.result||(hit?'solved':failed?'impossible':'moved')};
+        room.challengeHistory=[...(room.challengeHistory||[]),entry].slice(-5);
+      }
       if(ai){
         const stay=ai.verdict==='stay';
+        if(!stay)room.challenge=ai.challenge||null;
+        room.sceneContext=ZQ.sceneContext?.read(ai.context)||(stay?room.sceneContext:null);
         if(stay && previous){
           if(!room.aiTitle)room.target=previous.id;
         }else if(ai.title){
           if(previous?.title)room.recentGoals=[previous.title,...(room.recentGoals||[]).filter(x=>x!==previous.title)].slice(0,5);
+          if(ai.challenge?.source==='local')room.target=ai.id;
           room.aiTitle=ai.title;
           room.aiHint=ai.hint||'';
           room.aiCriteria=Array.isArray(ai.criteria)?ai.criteria.filter(Boolean).slice(0,3):[];
@@ -775,42 +876,91 @@
         room.memory=ai.memory;
         room.aiAnchor=ai.anchor;
         room.musicCue=ai.music;
+      }else if(unverified){
+        room.aiReason='AI 판정을 받지 못해 현재 목표와 진행도를 유지했어요.';
       }else if(hit||failed||stalled||shifted){
+        room.challenge=null;
         room.aiTitle='';room.aiHint='';room.aiCriteria=[];room.aiReason='';
       }
       room.lastCommentary=failed?'미달성 · '+previous.title:hit?'달성 · '+previous.title:stalled?'세 번의 답변에서 단서가 없어 목표를 바꿨어요.':previous?.id===room.target?'아직 장면이 확인되지 않았어요.':'새 장면에 맞춰 목표를 골랐어요.';
       room.reason='최근 장면 · '+scenes[next][0];
       room.suggestion=scenes[next][2];
       const obs=observeReply(aiText);
-      const sameGoal=!hit && !failed && previous?.id===room.target;
-      const prevProg=sameGoal ? (room.progress||15) : 15;
-      if(sameGoal){
-        if(ai && Number.isFinite(ai.progress)) room.progress=clamp(Math.round(ai.progress),0,95);
-        else {
-          const step=(obs.affection<0||obs.tension>=20||cue==='boundary')?-16:(obs.trust>0||obs.affection>0||obs.flutter>0||valid)?22:8;
-          room.progress=clamp(prevProg+step,5,88);
+      const sameGoal=ai ? ai.verdict==='stay' : unverified || (!hit && !failed && previous?.id===room.target);
+      const prevProg=sameGoal ? (room.progress??0) : 0;
+      room.progress=sameGoal && Number.isFinite(ai?.progress) ? clamp(Math.round(ai.progress),0,95) : prevProg;
+      room.progressDelta=room.progress-prevProg;
+      if(sameGoal&&room.challenge&&ai&&ai.result!=='unknown')room.challenge.stalled=room.progressDelta>0?0:(room.challenge.stalled||0)+1;
+      if(!sameGoal){
+        if(ai?.result&&previous&&room.arc){
+          const change={turn:room.turnsUsed,title:previous.title,result:ai.result,
+            label:hit?'달성':failed?'미달성':ai.result==='unknown'?'확인 보류':'장면 전환',
+            reason:ai.reason||''};
+          room.goalUpdate=change;
+          room.arc.goals=[...(room.arc.goals||[]),change].slice(-12);
         }
-        room.progressDelta=room.progress-prevProg;
-      }else{
-        room.progress=ai && Number.isFinite(ai.progress) && !hit && !failed ? clamp(Math.round(ai.progress),5,95) : 15;
-        room.progressDelta=0;
+        room.attempts=0;
+        const label=hit?'이전 목표 달성':failed?'이전 목표 미달성':'목표 변경';
+        room.aiReason=ai?.corrected&&ai.verdict==='shift'?ai.reason:
+          label+' · '+(ai?.reason?.trim() || previous?.title || '새 목표를 시작해요.');
+      }else if(!ai && !unverified){
+        room.aiReason='이번 답변에서 목표 행동을 확인하지 못했어요.';
       }
       room.beats=[];
       room.lastSignals=[];
       room.mvpTurn={turnNumber:room.turnsUsed,userText:userText.slice(0,76),aiExcerpt:aiText.slice(0,76)};
       if(hit)room.goalTurn=room.mvpTurn;
-      this._measure(room,[...(room.observations||[]).slice(-5),obs]);
+      if(!ai?.corrected)this._measure(room,[...(room.observations||[]).slice(-5),obs]);
       room.mood=room.tension>=45?'obsession':room.flutter>=35?'romantic':'neutral';
-      if(hit)this._collect({...earned,room},previous.title);
+      if(room.arc){
+        const c=room.arc;
+        const result=ZQ.storyManager.advance(c,ai?.event,userText,aiText,room.turnsUsed);
+        if(result==='resolve'){
+          room.mvpTurn.aiExcerpt=c.marks.at(-1).quote;
+          this._collect({...earned,room},c.title);
+        }else if(!ai){
+          room.aiReason='이번 결과는 확인하지 못했어요. 다음 장면에서 다시 확인해요.';
+        }
+      }else if(hit)this._collect({...earned,room},previous.title);
       rotate(room);
       Storage.save(this.data);
-      this.emit('story_turn',{earned,hit:Boolean(hit),outcome:hit?'cleared':failed?'failed':null,previous});
+      this.emit('story_turn',{earned,hit:Boolean(hit),outcome:room.arc?null:hit?'cleared':failed?'failed':null,previous});
       return this.getSnapshot();
     }
 
     refreshContext(replies, description='', notify=true) {
       let room = this.getRoomState();
       if (room.status!=='active' || this.pending || room.storyPinned) return;
+      if(room.arc?.status==='active' && ZQ.sceneGoals.profileSetup(room.aiTitle)){
+        this._seedGoals(room,replies);
+        const local=ZQ.sceneGoals.fallback(replies.slice(-3).join('\n'));
+        if(local){
+          room.target=local.id;room.aiTitle=local.title;room.aiHint=local.hint;
+          room.aiCriteria=local.criteria;room.challenge=local.challenge;
+        }else{
+          room.aiTitle='다음 장면을 기다리는 중';room.challenge={source:'waiting'};
+        }
+        Storage.save(this.data);
+        if(notify)this.emit('context_changed');
+        return;
+      }
+      // Replace only an untouched, automatically supplied legacy schedule goal.
+      if(room.arc){
+        if(room.arc.status==='active'&&this.liveChat&&this.data.settings.autoAI&&!room.picked&&
+           !room.challenge&&!room.progress&&replies.length&&
+           (room.aiTitle==='다음 일정 듣기'||(!room.aiTitle&&room.target==='plan'))){
+          const latest=replies.slice(-3).join('\n').slice(-900);
+          const local=ZQ.sceneGoals.fallback(latest);
+          if(local){
+            room.target=local.id;room.aiTitle=local.title;room.aiHint=local.hint;
+            room.aiCriteria=local.criteria;room.challenge={...local.challenge,reason:'legacy'};
+            room.sceneContext=null;room.attempts=0;room.aiReason='현재 장면에 맞춰 목표를 골랐어요.';
+            Storage.save(this.data);
+            if(notify)this.emit('context_changed');
+          }
+        }
+        return;
+      }
       if (room.turnsUsed) {
         if (room.autoRecommended) {
           room.sceneScore = setting(replies) || setting([description]) || room.sceneScore;
@@ -848,7 +998,7 @@
       Object.assign(room,{observations,known,affection,tension,flutter});
       if (!room.turnsUsed) {
         const q=this.getQuestById(room.questId);
-        if(!q.beats && room.autoRecommended && q.targetMetric!=='custom') room.progress=Math.min(q.clearThreshold-1,q.targetMetric==='trust'?(known.trust?trust:0):(known.flutter?flutter:0));
+        if(!room.story && !q.beats && room.autoRecommended && q.targetMetric!=='custom') room.progress=Math.min(q.clearThreshold-1,q.targetMetric==='trust'?(known.trust?trust:0):(known.flutter?flutter:0));
         room.mood = tension>=55?'obsession':flutter>=35?'romantic':trust>=40?'ropan':'neutral';
       }
     }
@@ -922,8 +1072,10 @@
         trophyCount:this.data.shelves[this.roomId]?.length||0,
         roomId: this.roomId,
         room: displayRoom,
+        chapterArt:room.arc?.status==='cleared'?this.data.shelves[this.roomId]?.find(card=>card.chapterId===room.arc.id)?.ornament?.id:null,
         goals: room.story ? ZQ.sceneGoals.options(room).map(id=>ZQ.sceneGoals.goals[id]):[],
         pending: this.pending?.room === room,
+        judging: this.pending?.room === room && !!this.pending.judging,
         ornament: resolveOrnament(quest,this.data.designs[this.roomId],this.data.ornaments[this.roomId]),
         design: this.data.designs[this.roomId] || 'auto',
         quest: {...quest,baseTheme:quest.theme,theme:this.data.designs[this.roomId] || quest.theme},
@@ -958,6 +1110,14 @@
 
     autoSelect(replies,description) {
       this.pending = null;
+      const backup=this.data.savedStories?.[this.roomId];
+      if(backup){
+        this.data.rooms[this.roomId]=backup;
+        delete this.data.savedStories[this.roomId];
+        Storage.save(this.data);
+        return this.emit('context_changed');
+      }
+      if(this.getRoomState().arc)return this.emit('context_changed');
       const id = ZQ.RoleplayParser.recommendQuestId(replies,description);
       if(this.getRoomState().questId!==id) {
         this.data.rooms[this.roomId] = this._createRoomState(id,true);
@@ -973,6 +1133,7 @@
     selectQuest(questId) {
       this.pending = null;
       const previous = this.getRoomState();
+      if(previous.arc)(this.data.savedStories??={})[this.roomId]=previous;
       this.data.rooms[this.roomId] = this._createRoomState(questId, false);
       if (previous.observations) this._measure(this.getRoomState(),previous.observations);
       this.demoCursor = 0;
@@ -1045,12 +1206,12 @@
     }
 
     previewTurn(text) {
+      if(this.chapterBlocked())return;
       const room = this.getRoomState();
       if (room.status !== 'active') return;
       const quest = this.getQuestById(room.questId);
       const impact = playerImpact(text,quest);
-      if (quest.beats) impact.progress = 0;
-      else if (room.story) impact.progress = impact.affection > 0 || impact.tension < 0 ? 8 : impact.affection < 0 || impact.tension > 0 ? -8 : 4;
+      if (quest.beats || room.story) impact.progress = 0;
       const values = {};
       for (const key of Object.keys(impact)) {
         values[key] = clamp(room[key] + impact[key],0,100);

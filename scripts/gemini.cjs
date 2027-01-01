@@ -2,11 +2,11 @@
 const http=require('node:http');
 const path=require('node:path');
 require('../src/scene-goals.js');
-const instructions=require('node:fs').readFileSync(path.join(__dirname,'scene-director.md'),'utf8');
-const evaluatorPrompt=require('node:fs').readFileSync(path.join(__dirname,'scene-evaluator.md'),'utf8');
+const critic=require('./challenge-critic.cjs');
+const analyst=require('./context-analyst.cjs');
+const router=require('./prompt-router.cjs');
 const goals=globalThis.ZetaQuest.sceneGoals.goals;
-const THEMES_GUIDE='테마: tsundere(혐관·츤데레)|obsession(집착·피폐·질투)|ropan(로판·황실·궁정)|adventure(판타지·모험·헌터)|mystery(추리·비밀·킬러·범죄)|friends(우정·학원·유쾌한 소동·티키타카)|rival(경쟁·스포츠·승부)|repair(오해·화해·재회)|romance(연애·설렘·일상)|work(직장·오피스·협업)|family(가족·일상)|lantern(위로·치유·따뜻함)|compass(탐험·방향찾기)|voyage(여행·공항·이동)|nova(우주·SF)|stage(공연·아이돌·음악)|nocturne(괴담·공포·스릴러)|custom(일반 자유대화)';
-const VALID_THEMES=new Set(['tsundere','obsession','ropan','adventure','mystery','friends','rival','repair','romance','work','family','lantern','compass','voyage','nova','stage','nocturne','custom']);
+const VALID_THEMES=new Set(Object.keys(router.themes));
 const policy=require('./local-policy.cjs'),ledger=require('./usage-ledger.cjs');
 const provider=require('./gemini-provider.cjs'),createCache=require('./opening-cache.cjs');
 const endpoint=provider.endpoint;
@@ -27,14 +27,25 @@ function createServer(key,request=fetch,folder=path.join(__dirname,'..'),access=
     if(busy)return send(429,{error:'limit'});
     busy=true;
     const startedAt=Date.now();
-    let counts={},kind='manual',attempted=false,success=false,cached=false;
+    const stages=[];
+    async function generate(route,payload,mode,timeout){
+      const started=Date.now();
+      const stage={mode,ids:route.ids,chars:route.system.length};
+      stages.push(stage);
+      try{
+        const result=await provider.generate(request,key,route.system,payload,mode,timeout);
+        Object.assign(stage,result.counts);
+        return result;
+      }finally{stage.ms=Date.now()-started;}
+    }
+    let failure='',counts={},kind='manual',attempted=false,success=false,cached=false;
 
     try{
       let raw='';
       req.setEncoding('utf8');
       for await(const chunk of req){raw+=chunk;if(raw.length>16000)return send(413,{error:'size'});}
       const dataIn=JSON.parse(raw);
-      const {text,exclude=[],current='',memory='',user='',criteria=[],prevProgress=15,stats=[]}=dataIn;
+      const {text,exclude=[],current='',memory='',user='',criteria=[],prevProgress=0,stats=[]}=dataIn;
       if(['turn','opening'].includes(dataIn.kind))kind=dataIn.kind;
       if(!Array.isArray(exclude)||exclude.length>10||exclude.some(x=>typeof x!=='string'||x.length>80)||
         !Array.isArray(criteria)||criteria.length>4||criteria.some(x=>typeof x!=='string'||x.length>80)||
@@ -42,16 +53,26 @@ function createServer(key,request=fetch,folder=path.join(__dirname,'..'),access=
         typeof current!=='string'||current.length>80||
         typeof memory!=='string'||memory.length>180||typeof user!=='string'||user.length>160||
         typeof text!=='string'||!text.trim()||text.length>2400)return send(400,{error:'input'});
+      const pace=critic.profile(dataIn.history);
+      if(!pace||(dataIn.pattern!=null&&!critic.profile([{pattern:dataIn.pattern,easy:false}]))||(dataIn.firstTurn!=null&&typeof dataIn.firstTurn!=='boolean'))return send(400,{error:'input'});
+      const prior=analyst.read(dataIn.prior);
+      if(dataIn.prior!=null&&!prior)return send(400,{error:'input'});
+      const input={current,criteria,prevProgress,text:redact(text),user:redact(user)};
       const ids=Object.keys(goals);
       const cleanStats=arr=>Array.isArray(arr)?arr.map(x=>x&&typeof x.label==='string'&&x.label.trim()?{label:x.label.trim().slice(0,8),value:Math.max(0,Math.min(100,Math.round(Number(x.value)||0)))}:null).filter(Boolean).slice(0,3):[];
       const inStats=cleanStats(stats);
       const isEval=kind==='turn' && Boolean(current);
-      const system=isEval ? evaluatorPrompt : instructions+'\n'+THEMES_GUIDE;
+      const codes=router.codes(dataIn.sceneTheme,dataIn.chapterProp);
+      const enabled=process.env.ZETA_PROMPT_ROUTER!=='0';
+      const options={...codes,confirmed:dataIn.themeConfirmed===true,
+        text:input.text,user:input.user,current,requirement:prior?.requirement,memory:redact(memory),recent:pace.recent};
+      const mode=isEval?'evaluator':'director';
+      const route=router.build(mode,options,enabled);
       const payload=isEval
-        ? JSON.stringify({current,criteria,prevProgress:Math.max(0,Math.min(100,Math.round(Number(prevProgress)||0))),stats:inStats,memory:redact(memory),user:redact(user),text:redact(text)})
-        : JSON.stringify({exclude:exclude.slice(0,8),memory:redact(memory),user:redact(user),text:redact(text)});
+        ? JSON.stringify({prior,current,criteria,prevProgress:Math.max(0,Math.min(100,Math.round(Number(prevProgress)||0))),stats:inStats,memory:redact(memory),user:redact(user),text:redact(text)})
+        : JSON.stringify({pace,prior,exclude:exclude.slice(0,8),memory:redact(memory),user:redact(user),text:redact(text)});
       const identity=typeof dataIn.openingKey==='string'&&/^[0-9a-f]{64}$/.test(dataIn.openingKey)?dataIn.openingKey:'';
-      const keyHash=cache.key([endpoint,kind,identity,system,payload,text]);
+      const keyHash=cache.key([router.version,enabled,codes,options.confirmed,endpoint,pace,dataIn.pattern,dataIn.firstTurn===true,kind,identity,route.system,payload,text]);
       const persistent=kind==='opening' && !current && !user && identity;
       const reuse=data=>{
         cached=true;success=true;counts={input:0,output:0,thinking:0};
@@ -61,43 +82,70 @@ function createServer(key,request=fetch,folder=path.join(__dirname,'..'),access=
       if(saved)return reuse(saved);
       if(!reserve())return send(429,{error:'limit'});
       attempted=true;
-      const result=await provider.generate(request,key,system,payload,isEval?'evaluator':'director');
+      const result=await generate(route,payload,mode);
       counts=result.counts||{};
-      if(result.error)return send(502,{error:result.error,...counts});
-      const out=result.out;
+      if(!result.out&&!result.error)result.error='format';
+      if(result.error){failure=result.error;return send(502,{error:failure,...counts});}
+      const out=isEval?result.out:critic.select(result.out,input,prior,exclude,pace);
+      if(out.deferred){
+        success=true;
+        return send(200,{deferred:true,source:'no_candidate',...counts});
+      }
       const norm=s=>String(s||'').replace(/[\*\s]+/g,' ').trim();
-      const anchor=typeof out.anchor==='string'?out.anchor.trim():'';
+      let anchor=typeof out.anchor==='string'?out.anchor.trim():'';
       const validId=typeof out.id==='string'&&ids.includes(out.id)?out.id:'';
       const music=['warm','tense','release'].includes(out.music)?out.music:'keep';
       const cleanCriteria=arr=>Array.isArray(arr)?arr.map(x=>typeof x==='string'?x.trim().slice(0,40):'').filter(Boolean).slice(0,3):[];
 
       if(isEval){
-        if(anchor.length<2||anchor.length>64||!norm(text).includes(norm(anchor))||
+        // Keep independently grounded evidence even when the summary citation is invalid.
+        const validQuote=q=>typeof q==='string'&&norm(q).length>=2&&q.length<=64&&norm(text).includes(norm(q));
+        const userProof=out.basis==='self'&&typeof out.context?.action==='string'&&
+          norm(out.context.action).length>=2&&out.context.action.length<=60&&norm(user).includes(norm(out.context.action));
+        anchor=[anchor,out.context?.reaction,out.focusQuote,out.event?.quote].find(validQuote)||'';
+        if(!anchor&&userProof)anchor=out.context.action;
+        if(!anchor||
           typeof out.memory!=='string'||!['hit','fail','stay','shift'].includes(out.verdict)){
-          console.warn('[Evaluator] rejected:',{verdict:out.verdict,anchorLen:anchor.length,matched:norm(text).includes(norm(anchor))});
-          throw Error();
+          failure=anchor?'format':'evidence';
+          return send(502,{error:failure,...counts});
         }
+        const review=analyst.assess(out,input,prior);
+        if(review.result==='unknown')failure='evidence';
+        Object.assign(out,review);
         const rawProg=Number(out.progress);
-        const progress=out.verdict==='hit'?100:out.verdict==='fail'?0:Number.isFinite(rawProg)?Math.max(0,Math.min(95,Math.round(rawProg))):40;
+        const progress=out.verdict==='hit'?100:out.verdict!=='stay'?0:Math.max(0,Math.min(95,Math.round(Number.isFinite(rawProg)?rawProg:Number(prevProgress)||0)));
         const reason=typeof out.reason==='string'?out.reason.trim().slice(0,55):'';
         const outStats=cleanStats(out.stats);
-        let nextQuest={title:'',hint:'',criteria:[],theme:''};
-        if(out.verdict!=='stay' && reserve()){
-          const dirPayload=JSON.stringify({exclude:[current,...exclude].slice(0,8),memory:redact(out.memory.slice(0,80)),user:redact(user),text:redact(text)});
-          const dirRes=await provider.generate(request,key,instructions+'\n'+THEMES_GUIDE,dirPayload,'director');
+        const candidate=globalThis.ZetaQuest.storyManager.validate(out.event,user,text);
+        const ref=Number(memory.match(/^#(\d+) /)?.[1]||0);
+        const event=candidate?.ref===ref?candidate:null;
+        let nextQuest=review.corrected?review:{title:'',hint:'',criteria:[],theme:'',context:review.context};
+        let fallbackReason='unavailable';
+        // Leave time to return the verdict before the extension's 16s deadline.
+        const remaining=14000-(Date.now()-startedAt);
+        if(!review.corrected && out.verdict!=='stay' && !['boundary','resolve','loss','detour'].includes(event?.type) && remaining>500 && reserve()){
+          const quick=out.verdict==='hit'&&out.approach==='routine'&&dataIn.firstTurn===true;
+          const nextPace={recent:[...pace.recent,dataIn.pattern].filter(Boolean).slice(-5),level:quick&&dataIn.history?.at(-1)?.easy?'심화':'도전'};
+          const dirPayload=JSON.stringify({pace:nextPace,focus:review.focus==='moved'?redact(out.focusQuote):undefined,prior:review.focus==='moved'?null:review.context,exclude:[current,...exclude].slice(0,8),memory:redact((memory.startsWith('#')?memory:out.memory).slice(0,80)),event:event?{type:event.type,label:redact(event.label)}:null,user:redact(user),text:redact(text)});
+          const nextRoute=router.build('director',{...options,recent:nextPace.recent,
+            focus:review.focus==='moved'?redact(out.focusQuote):'',memory:redact(out.memory.slice(0,80))},enabled);
+          const dirRes=await generate(nextRoute,dirPayload,'director',remaining).catch(()=>({error:'service'}));
           if(dirRes.counts?.input){
             counts={input:(counts.input||0)+dirRes.counts.input,output:(counts.output||0)+dirRes.counts.output,thinking:(counts.thinking||0)+(dirRes.counts.thinking||0)};
           }
-          if(!dirRes.error && dirRes.out?.title){
-            nextQuest={
-              title:String(dirRes.out.title).trim().slice(0,32),
+          dirRes.out=critic.select(dirRes.out,input,review.focus==='moved'?null:review.context,[current,...exclude],nextPace);
+          fallbackReason=dirRes.error?'director_error':'no_candidate';
+          if(!dirRes.error && typeof dirRes.out?.anchor==='string' && typeof dirRes.out.title==='string' && dirRes.out.title.trim() && dirRes.out.title.trim()!==current && norm(dirRes.out.anchor).length>=2 && norm(text).includes(norm(dirRes.out.anchor))){
+            nextQuest=analyst.direct({
+              challenge:dirRes.out.challenge,title:String(dirRes.out.title).trim().slice(0,32),
               hint:typeof dirRes.out.hint==='string'?dirRes.out.hint.trim().slice(0,70):'',
               criteria:cleanCriteria(dirRes.out.criteria),
               theme:VALID_THEMES.has(dirRes.out.theme)?dirRes.out.theme:''
-            };
+            },dirRes.out.context,input,review.focus==='moved'?null:review.context);
           }
         }
-        const data={music,id:'ai',verdict:out.verdict,progress,stats:outStats,reason,anchor:anchor.slice(0,40),memory:out.memory.slice(0,80),...nextQuest,...counts};
+        if(out.verdict!=='stay'&&!nextQuest.title&&!review.corrected)nextQuest.context=null;
+        const data={fallbackReason:!nextQuest.title&&out.verdict!=='stay'?fallbackReason:undefined,easy:out.approach==='routine'&&dataIn.firstTurn===true&&out.verdict==='hit',music:out.music==='keep'?'keep':music,id:'ai',result:review.result,focus:review.focus,anchorSource:validQuote(anchor)?'text':'user',event,verdict:out.verdict,progress,stats:outStats,reason,anchor:anchor.slice(0,40),memory:review.corrected?memory.slice(0,80):out.memory.slice(0,80),...nextQuest,...counts};
         success=true;
         send(200,data);
         return;
@@ -112,18 +160,18 @@ function createServer(key,request=fetch,folder=path.join(__dirname,'..'),access=
         console.warn('[Director] rejected:',{id:out.id,title,anchorLen:anchor.length,matched:norm(text).includes(norm(anchor))});
         throw Error();
       }
-      const rawProg=Number(out.progress);
-      const progress=Number.isFinite(rawProg)?Math.max(0,Math.min(40,Math.round(rawProg))):15;
+      const progress=0;
       const outStats=cleanStats(out.stats);
-      const data={music,id:validId||'ai',title,hint,criteria:nextCriteria,theme,stats:outStats,anchor:anchor.slice(0,40),
-        verdict:'next',memory:out.memory.slice(0,80),progress,...counts};
+      const data=analyst.direct({challenge:out.challenge,music,id:validId||'ai',title,hint,criteria:nextCriteria,theme,stats:outStats,anchor:anchor.slice(0,40),
+        verdict:'next',memory:out.memory.slice(0,80),progress,...counts},out.context,input,prior);
+      if(data.corrected){data.memory='';data.stats=[];data.music='keep'}
       success=true;
       cache.set(keyHash,persistent,data,text);
       send(200,data);
-    }catch{send(502,{error:'service',...counts});}
+    }catch(err){failure=err?.name==='TimeoutError'?'timeout':'service';send(502,{error:failure,...counts});}
     finally{
       busy=false;
-      if(attempted||cached)ledger.write(folder,kind,counts,success,cached,Date.now()-startedAt);
+      if(attempted||cached)ledger.write(folder,kind,counts,success,cached,Date.now()-startedAt,failure,stages);
     }
   });
 }

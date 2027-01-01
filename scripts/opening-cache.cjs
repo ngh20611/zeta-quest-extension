@@ -12,7 +12,7 @@ module.exports=function createOpeningCache(folder){
       if(recent && recent.until>Date.now() && recent.key===key)return recent.data;
       const entry=persistent && entries.get(key);
       if(entry && (entry.title || ids.includes(entry.id)) && Number.isInteger(entry.offset) && entry.offset>=0 && entry.length>=2 && entry.length<=64){
-        return {id:entry.id,title:entry.title||'',hint:entry.hint||'',criteria:entry.criteria||[],stats:entry.stats||[],theme:entry.theme||'',progress:entry.progress,music:entry.music,verdict:'next',memory:'',anchor:text.slice(entry.offset,entry.offset+entry.length)};
+        return {challenge:entry.challenge,context:entry.context,corrected:entry.corrected,id:entry.id,title:entry.title||'',hint:entry.hint||'',criteria:entry.criteria||[],stats:entry.stats||[],theme:entry.theme||'',progress:entry.progress,music:entry.music,verdict:'next',memory:'',anchor:text.slice(entry.offset,entry.offset+entry.length)};
       }
     },
     set(key,persistent,data,text){
@@ -21,6 +21,9 @@ module.exports=function createOpeningCache(folder){
       const offset=text.indexOf(data.anchor);
       if(offset<0)return;
       const item={id:data.id,offset,length:data.anchor.length,music:data.music};
+      if(data.challenge)item.challenge=data.challenge;
+      if(data.context)item.context=data.context;
+      if(data.corrected)item.corrected=true;
       if(data.title)item.title=data.title;
       if(data.hint)item.hint=data.hint;
       if(data.criteria?.length)item.criteria=data.criteria;

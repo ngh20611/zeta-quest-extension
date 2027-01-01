@@ -1074,7 +1074,11 @@
         }
       });
       watch.onclick = () => this.openStudio(snapshot, {outcome, preview:!this.afterClose,afterClose:this.afterClose});
-      ZQ.film.controls(shell, clip, this.controller.signal);
+      if (!ZQ.chapterModels?.[snapshot.ornament?.id]) {
+        ZQ.film.controls(shell, clip, this.controller.signal);
+      } else {
+        shell.querySelectorAll('[data-studio=video], [data-studio=share]').forEach(button => button.remove());
+      }
       if(this.afterClose && !snapshot.archive && !snapshot.preview){
         nextBtn.hidden=false;
         nextBtn.onclick=()=>this.close(true);

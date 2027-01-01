@@ -38,6 +38,7 @@ await p.evaluate(()=>ZetaQuest.runtime.studio.modalMount.querySelector('[data-st
 assert.equal((await read())[0],3);
 await p.waitForTimeout(550);
 await p.screenshot({clip:{x:1040,y:0,width:360,height:510},path:'docs/screens/scene-hit.png'});
+await p.locator('[data-action=quest-records]').click();
 await p.locator('[data-action=shelf]').click();
 await p.waitForSelector('#zq-gallery canvas');
 await p.waitForTimeout(400);
@@ -125,7 +126,32 @@ for(const [id,line,target] of [
     await p.screenshot({clip:{x:1040,y:0,width:360,height:460},path:'docs/screens/scene-'+id+'.png'});
   }
 }
+await p.locator('.current').screenshot({path:'dist/local.png',animations:'disabled'});
 await p.locator('[data-action=view-settings]').click();
+const prefs=p.locator('.preferences');
+assert.equal(await prefs.getByRole('switch').count(),4);
+assert.equal(await prefs.locator('details[open]').count(),0);
+assert.ok(await prefs.locator('.pref-note').isVisible());
+await p.setViewportSize({width:360,height:740});
+assert.ok(await prefs.evaluate(el=>el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1));
+await p.mouse.move(0,0);
+await prefs.screenshot({path:'dist/settings.png',animations:'disabled'});
+const sfx=prefs.locator('[data-action=toggle-sfx]');
+const oldSfx=await sfx.getAttribute('aria-checked');
+await sfx.click();
+assert.notEqual(await sfx.getAttribute('aria-checked'),oldSfx);
+await sfx.click();
+await prefs.locator('#pref-theme summary').click();
+
+await prefs.locator('[data-design=auto]').click();
+assert.ok(await prefs.locator('#pref-theme[open]').isVisible());
+await prefs.locator('#pref-item summary').click();
+await prefs.locator('[data-ornament]').selectOption('moon');
+assert.equal(await prefs.locator('[data-ornament]').inputValue(),'moon');
+assert.equal(await prefs.locator('details[open]').count(),1);
+await prefs.locator('[data-ornament]').selectOption('auto');
+await p.setViewportSize({width:1400,height:850});
+await prefs.locator('#pref-more summary').click();
 await p.locator('[data-track=cleared]').click();
 await p.waitForFunction(()=>ZetaQuest.runtime.sound.ending?.source);
 await p.locator('[data-track=stop]').click();
@@ -136,7 +162,7 @@ await p.evaluate(()=>{
   window.calls=[];
   chrome.runtime.sendMessage=async m=>{
     window.calls.push(m);
-    return {id:m.current?'board':'seating',anchor:m.current?'왜 그래':'공항',music:'keep',memory:'좌석 결정',verdict:m.current?'hit':'next',input:820,output:75,thinking:0};
+    return {id:m.current?'board':'seating',theme:'voyage',anchor:m.current?'왜 그래':'공항',music:'keep',memory:'좌석 결정',verdict:m.current?'hit':'next',input:820,output:75,thinking:0};
   };
   history.pushState({},'', '/ko/rooms/auto-check');
   document.querySelector('main').innerHTML='<div id="log"><div>공항에 왔다. 일행이 기다리고 있다.</div></div><textarea></textarea>';
@@ -145,7 +171,124 @@ await p.waitForFunction(()=>ZetaQuest.runtime.engine.getRoomState().aiChosen && 
 await p.evaluate(()=>ZetaQuest.runtime.adapter.onAiTurn({userText:'어디?',aiText:'왜 그래?'}));
 await p.waitForFunction(()=>ZetaQuest.runtime.engine.getRoomState().completed===1);
 assert.deepEqual(await p.evaluate(()=>[window.calls.length,window.calls[1].memory,ZetaQuest.runtime.engine.getRoomState().target]),[2,'좌석 결정','board']);
-console.log('automatic opening, compact memory and one call per turn OK');
+assert.deepEqual(await p.evaluate(()=>[calls[0].themeConfirmed,calls[1].sceneTheme,calls[1].themeConfirmed]),[false,'voyage',true]);
+console.log('automatic opening, confirmed theme, compact memory and one call per turn OK');
+await p.evaluate(()=>{
+  const {engine}=ZetaQuest.runtime;
+  engine.applySuggestion({title:'여행 가방 찾기',hint:'분실물 센터에 물어볼까?',criteria:['내 가방을 되찾는다','소지 확인']});
+  chrome.runtime.sendMessage=async()=>({title:'막차 시간 확인하기',hint:'전광판을 살펴볼까?',criteria:['남은 시간을 확인한다','시간표 확인'],anchor:'기차역',verdict:'shift',focus:'moved',result:'open',reason:'일행이 기차역으로 향했어요.',input:75,output:50});
+  ZetaQuest.runtime.adapter.onUserTurn('일단 출발하자');
+  ZetaQuest.runtime.adapter.onAiTurn({userText:'일단 출발하자',aiText:'일행은 기차역으로 향했다.'});
+});
+await p.waitForFunction(()=>ZetaQuest.runtime.engine.getRoomState().goalUpdate?.label==='장면 전환');
+await p.waitForTimeout(1250);
+assert.equal(await p.locator('.current .scene h2').innerText(),'막차 시간 확인하기');
+assert.equal(await p.locator('.current .feedback').isVisible(),false);
+assert.equal(await p.locator('.current .quest-meter').getAttribute('aria-valuenow'),'0');
+await p.locator('[data-action=quest-records]').click();
+assert.match(await p.locator('.current .feedback h3').innerText(),/장면 전환.*여행 가방 찾기/);
+assert.equal(await p.locator('.current .vitals').isVisible(),true);
+assert.equal(await p.evaluate(()=>ZetaQuest.runtime.engine.getRoomState().completed),1);
+console.log('Unfinished goal transitions without an extra completion OK');
+await p.evaluate(()=>ZetaQuest.runtime.adapter.onUserTurn('막차 몇 시야?'));
+assert.match(await p.locator('.current .goal-progress').innerText(),/이야기가 이어지는 중/);
+await p.evaluate(()=>{
+  chrome.runtime.sendMessage=async()=>({title:'승강장 찾아가기',hint:'안내판을 보자',criteria:['승강장에 도착한다','위치 확인'],anchor:'열 시',verdict:'hit',result:'solved',reason:'막차 시간을 확인했어요.',input:50,output:50});
+  return ZetaQuest.runtime.adapter.onAiTurn({userText:'막차 몇 시야?',aiText:'막차는 열 시야.'});
+});
+assert.equal(await p.locator('.current.won h2').innerText(),'막차 시간 확인하기');
+await p.locator('.current.won').screenshot({path:'dist/achievement.png',animations:'disabled'});
+assert.equal(await p.locator('.current .quest-tools').isVisible(),false);
+await p.locator('.win-banner').waitFor({state:'detached'});
+assert.equal(await p.locator('.current .scene h2').innerText(),'승강장 찾아가기');
+await p.locator('[data-action=quest-records]').click();
+assert.match(await p.locator('.current .win-label').innerText(),/달성 · 막차 시간 확인하기/);
+console.log('Pending, achievement and next quest sequence OK');
+await p.evaluate(async()=>{
+  const {engine,adapter}=ZetaQuest.runtime;
+  chrome.runtime.sendMessage=async()=>({verdict:'shift',result:'open',focus:'moved',anchor:'못 들은 척',fallbackReason:'no_candidate',input:40,output:20});
+  adapter.onUserTurn('다 같이 가자');
+  await adapter.onAiTurn({userText:'다 같이 가자',aiText:'한 사람이 뒤에서 중얼거렸지만 일행은 못 들은 척했다.'});
+});
+assert.match(await p.locator('.current .challenge-line').innerText(),/도전.*관계/s);
+assert.equal(await p.locator('#quest-clues p').first().isVisible(),false);
+await p.locator('[data-action=quest-clues]').click();
+assert.equal(await p.locator('#quest-clues p').first().isVisible(),true);
+await p.evaluate(async()=>{
+  const {adapter}=ZetaQuest.runtime;
+  chrome.runtime.sendMessage=async()=>({verdict:'stay',result:'open',anchor:'주변',progress:0,input:40,output:20});
+  for(let i=0;i<2;i++){
+    adapter.onUserTurn('잠깐');
+    await adapter.onAiTurn({userText:'잠깐',aiText:'주변을 둘러봤다.'});
+  }
+});
+await p.locator('[data-action=quest-clues]').click();
+assert.equal(await p.locator('.current .clues .clues summary').innerText(),'추가 단서 보기');
+console.log('Contextual fallback and gradual clue reveal OK');
+await p.evaluate(async()=>{
+  const {adapter}=ZetaQuest.runtime;
+  chrome.runtime.sendMessage=async()=>({verdict:'stay',result:'progress',anchor:'고개',reason:'말을 건네자 친구가 고개를 들었어요.',stats:[{label:'조율도',value:50},{label:'친밀도',value:40}],progress:75,input:40,output:20});
+  adapter.onUserTurn('같이 이야기할까?');
+  await adapter.onAiTurn({userText:'같이 이야기할까?',aiText:'친구가 고개를 들었다.'});
+});
+assert.equal(await p.locator('.current .quest-meter').getAttribute('aria-valuenow'),'75');
+assert.equal(await p.locator('.current .segments i').evaluate(el=>el.style.width),'75%');
+assert.equal(await p.locator('.current .segments i').evaluate(el=>getComputedStyle(el).animationName),'quest-breathe');
+await p.emulateMedia({reducedMotion:'reduce'});
+assert.equal(await p.locator('.current .segments i').evaluate(el=>getComputedStyle(el).animationName),'none');
+assert.equal(await p.locator('.current .quest-meter').getAttribute('aria-valuenow'),'75');
+await p.emulateMedia({reducedMotion:'no-preference'});
+assert.equal(await p.locator('.current .feedback').isVisible(),false);
+await p.waitForTimeout(500);
+assert.match(await p.locator('.turn-note').innerText(),/조율도.*50/s);
+await p.locator('.current').screenshot({path:'dist/quest-focus.png',animations:'disabled'});
+const capture=async(name,selector='.card')=>{
+  await p.mouse.move(0,0);
+  await p.locator(selector).first().screenshot({path:'dist/'+name+'.png',animations:'disabled'});
+};
+assert.ok(await p.locator('.current .turn-note .vitals').isVisible());
+await p.locator('[data-action=quest-clues]').click();
+await capture('hints','.current');
+await p.locator('[data-action=quest-records]').click();
+await capture('book','.current');
+await p.locator('[data-action=check-stop]').click();
+await capture('stop','.current');
+await p.locator('[data-action=cancel-stop]').click();
+assert.equal(await p.locator('#stop-check').isVisible(),false);
+await p.locator('[data-op=pause]').click();
+await capture('pause','.chapter');
+await p.locator('[data-op=resume]').click();
+assert.equal(await p.locator('.current .quest-meter').getAttribute('aria-valuenow'),'75');
+await p.locator('[data-action=quest-records]').click();
+await p.locator('[data-action=check-stop]').click();
+await p.locator('[data-op=stop]').click();
+await capture('stopped','.chapter');
+await p.locator('[data-op=resume]').click();
+assert.equal(await p.locator('.current .quest-meter').getAttribute('aria-valuenow'),'75');
+await p.locator('[data-action=view-settings]').click();
+await p.setViewportSize({width:1400,height:1250});
+for(const id of ['usage','theme','item','more']){
+  await p.locator('#pref-'+id+' summary').click();
+  await capture('settings-'+id,'.preferences');
+}
+await p.locator('.preferences [data-action=view-main]').click();
+await p.setViewportSize({width:360,height:740});
+assert.deepEqual(await p.evaluate(()=>{
+  const {adapter,engine}=ZetaQuest.runtime;
+  const main=document.querySelector('main'),old=main.innerHTML;
+  main.innerHTML='<div role="dialog"><div data-message-role="assistant">대화 프로필 선택</div></div><div data-message-role="assistant">공동 프로필 선택하기</div><div data-message-role="assistant">형사는 프로필 사진에서 단서를 찾았다.</div>';
+  const texts=adapter.getRecentTexts(8);
+  main.innerHTML=old;
+  if(engine.applySuggestion({title:'공동 프로필 선택하기'}))throw Error('profile accepted');
+  const r=engine.getRoomState(); r.aiTitle='공동 프로필 선택하기';
+  engine.refreshContext(texts);
+  if(r.aiTitle.includes('프로필'))throw Error('profile retained');
+  return texts;
+}),['형사는 프로필 사진에서 단서를 찾았다.']);
+await p.setViewportSize({width:360,height:740});
+assert.ok(await p.locator('.current').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+await p.setViewportSize({width:1400,height:850});
+console.log('Compact quest panel, progress and narrow viewport OK');
 await p.evaluate(()=>{
   history.pushState({},'', '/ko/rooms/opening-wait');
   document.querySelector('main').innerHTML='<div id="log"></div><textarea></textarea>';

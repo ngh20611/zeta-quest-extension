@@ -61,7 +61,7 @@
   const STYLES = `
     :host {
       all: initial;
-      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: 'ZQ Pretendard', Pretendard, 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif;
       color: #F4F4F8;
       -webkit-font-smoothing: antialiased;
     }
@@ -761,11 +761,225 @@ ${ZQ.themes.css}
     .sound-switch span {font-size:12px}
     .sound-switch[aria-pressed=false] {opacity:.82}
     .dashboard .estimates {display:flex;justify-content:space-between;font-size:11px;color:#bbb6c9;gap:4px;margin-top:-4px}
+    .card.preferences{width:350px;padding:16px 18px;gap:12px;background:radial-gradient(ellipse 100% 180px at 95% 0%,#49375c77,transparent),#1b1923;border-radius:22px;color:#f6f3ff}
+    .preferences>*{flex:none}
+    .preferences .sub-head{font-size:17px}
+    .pref-group{border-radius:15px;background:#ffffff07;padding:2px 12px;border:1px solid #ffffff0d}
+    .pref-group>*+*{border-top:1px solid #ffffff12}
+    .pref-switch,.pref-group summary{display:flex;align-items:center;gap:9px;min-height:44px;width:100%;font:inherit;font-weight:650;font-size:13px;cursor:pointer;color:inherit}
+    .pref-switch{border:0;background:none;padding:0;text-align:left}
+    .pref-switch b{color:#d7baff;font-size:17px;width:20px;text-align:center}
+    .pref-switch i{margin-left:auto;width:36px;height:21px;padding:3px;border-radius:20px;background:#595661}
+    .pref-switch i:after{content:"";display:block;width:15px;height:15px;border-radius:50%;background:white}
+    .pref-switch[aria-checked=true] i{background:#bba0ff}
+    .pref-switch[aria-checked=true] i:after{margin-left:auto;background:#2a2040}
+    .preferences small,.pref-note{color:#c5bfd3;font-size:11.5px;font-weight:500;line-height:1.5}
+    .pref-note{margin:-2px 0 10px}
+    .pref-group summary small{margin-left:auto}
+    .pref-group summary:after{content:"";width:6px;height:6px;border:solid #c4bbd4;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 4px 3px 2px}
+    .pref-group details[open]>summary:after{transform:rotate(225deg);margin-top:6px}
+    .pref-group details[open]{padding-bottom:10px}
+    .pref-group summary:hover,.pref-switch:hover{color:#dac5ff}
+    .preferences .design-grid:not(.jewel-grid){grid-template-columns:repeat(3,1fr)}
+    .preferences .ornament-editor{margin:0;border:0;padding:0;grid-template-columns:64px 1fr}
+    .preferences .ornament-preview{width:64px}
+    .preferences .quest-links{margin:0;display:flex;gap:6px}
+    .preferences .quest-links button{flex:1;background:#ffffff08;padding:8px 4px;border-radius:9px;font-size:12px}
+    .preferences .quest-links{margin-top:7px}
+    .preferences .usage-list{max-height:130px;overflow:auto}
+    .chapter-log .resume-row{display:flex;gap:8px;margin:12px 0}
+    .chapter-log .resume-row button{flex:1;margin:0;min-height:40px;font-size:13px}
     .design-choice {font-size:12px;line-height:1.7}
     .design-choice > div {color:#aba8bb}
     .design-grid {display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px}
     .design-grid .btn {padding:6px 0;font-size:11px;display:grid;gap:2px;place-items:center}
     .design-grid span {color:var(--pick);font-size:16px}
+    .dashboard.chapter{width:350px;padding:18px;gap:14px;letter-spacing:-.02em;
+      --tone:var(--zq-accent);--ink:color-mix(in srgb,var(--tone) 50%,white);
+      background:radial-gradient(ellipse 105% 215px at 95% 0%,color-mix(in srgb,var(--tone) 28%,transparent),transparent 82%),linear-gradient(145deg,#1d1b26,#12121a 68%);
+      border-color:color-mix(in srgb,var(--ink) 24%,#ffffff06)}
+    .chapter[data-phase=cleared]{--tone:#efaa63}
+    .chapter[data-phase=review],.chapter[data-phase=failed]{--tone:#ed7893}
+    .chapter[data-phase=paused],.chapter[data-phase=stopped]{--tone:#7296ee}
+    .chapter .scene{min-height:80px;padding:1px 83px 0 0}
+    .chapter .scene h2{font-size:22px;font-weight:800;letter-spacing:-.04em;margin:6px 0}
+    .chapter .genre{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:12.5px;line-height:1.4;color:var(--ink)}
+    .chapter .genre b{font-size:11px;letter-spacing:.09em;font-weight:800}
+    .chapter .objective{font-size:14px;color:#ddd9e6;line-height:1.5}
+    .chapter .emblem{position:absolute;right:-5px;top:-1px;width:82px;height:82px;object-fit:contain;filter:drop-shadow(0 7px 9px #0006)}
+    .chapter-log{font-size:14px;line-height:1.55;color:#e7e4ef;overflow-wrap:anywhere}
+    .chapter-log details{border-radius:12px;background:#ffffff06;border:1px solid #ffffff12;padding:10px 12px}
+    .chapter-log details+details,.chapter-log details+button,.chapter-log button+details{margin-top:9px}
+    .chapter-log summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;color:#f1edf8;font-weight:650}
+    .chapter-log summary:after{content:'';margin-left:auto;width:6px;height:6px;transform:rotate(45deg);border:solid #bbb4c8;border-width:0 1.5px 1.5px 0;transition:transform .2s}
+    .chapter-log details[open]>summary:after{transform:rotate(225deg)}
+    .chapter-log summary span{color:var(--ink);font-size:13px}
+    .chapter-log blockquote{position:relative;margin:0 0 0 5px;padding:13px 0 0 16px;font-size:13.5px;color:#d2cddd;line-height:1.55}
+    .chapter-log blockquote:before{content:'';position:absolute;left:-3px;top:20px;width:7px;height:7px;border-radius:50%;background:var(--ink);box-shadow:0 0 9px var(--tone)}
+    .chapter-log blockquote:not(:last-of-type):after{content:'';position:absolute;top:30px;bottom:-17px;left:0;border-left:1px solid #ffffff26}
+    .chapter-log blockquote b{display:block;font-weight:700;color:white;font-size:14px;margin-bottom:3px}
+    .chapter-log blockquote small{color:var(--ink);font-size:12px;margin-right:7px;font-weight:650}
+    .chapter-log blockquote i{display:block;font-style:normal;color:#ada8bf}
+    .chapter-log button{font:inherit;font-weight:650;background:#ffffff0b;border:1px solid #ffffff1a;border-radius:10px;padding:9px 12px;margin-top:10px;cursor:pointer}
+    .chapter-log button+button{margin-left:6px}
+    .chapter-log [data-op=watch],.chapter-log [data-op=resume],.chapter-log [data-op=continue]{background:var(--ink);color:#18141e}
+    .chapter-log button:hover{filter:brightness(1.1);border-color:var(--ink)}
+    .chapter-actions{display:grid;grid-auto-columns:1fr;grid-auto-flow:column;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid #ffffff16}
+    .chapter-log .chapter-actions button,.chapter-log .stop-check button{display:flex;align-items:center;justify-content:center;gap:7px;margin:0;min-height:40px;font-size:13px;padding:6px;border-radius:12px}
+    .chapter-actions [data-op=pause]{background:#b8a2ff13;color:#e0d4ff;border-color:#c9aaff35}
+    .chapter-actions [data-action=check-stop]{color:#e7c7d1;background:#ffafc008}
+    .chapter-actions svg{width:19px;height:19px;stroke:none}
+    .chapter-log .stop-check{margin-top:10px;padding:12px;border-radius:13px;background:#ffffff09;color:#d9d4df;font-size:13px}
+    .stop-check strong{display:block;margin-bottom:4px;color:white}
+    .stop-check .chapter-actions{margin-top:10px;padding:0;border:0}
+    .stop-check [data-op=stop]{background:#ffbed2;color:#371728}
+    .chapter .reading,.chapter .vitals,.chapter .story-sub,.chapter .story-sub button{font-size:13px}
+    .chapter .reading b{font-size:21px;font-weight:800}
+    .chapter .reading small{font-size:12px}
+    .chapter footer .sound-switch{font-size:13px}
+    .chapter footer button{font-size:13px}
+    .chapter .story-note{font-size:12px}
+    .chapter .scene:not(:has(.emblem)){padding-right:0;min-height:0}
+    .chapter .emblem[src*="morning-"]{width:130px;right:-23px}
+    .chapter .scene:has([src*="morning-"]){padding-right:99px}
+    .pill.goal-pill{height:auto;min-height:40px;padding:9px 15px;border-radius:20px;max-width:min(390px,calc(100vw - 32px))}
+    .goal-pill .pill-title{max-width:none;min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:left;line-height:1.45;font-size:14px;font-weight:650}
+    .goal-pill .turn-count{white-space:nowrap;color:var(--zq-accent);font-weight:700}
+    .goal-pill .pill-metric,.goal-pill .eq,.goal-pill .pill-title+.pill-sep{display:none}
+    .dashboard.chapter.current{width:368px;gap:0;padding:19px 20px 12px;border-radius:22px;
+      background:radial-gradient(ellipse 100% 195px at 85% -20px,color-mix(in srgb,var(--tone) 19%,transparent),transparent),#19181f}
+    .current .goal-head,.current .goal-progress{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .current .goal-head{font-size:12px;color:var(--ink);font-weight:700;line-height:1.45}
+    .current .goal-head button{display:flex;align-items:center;gap:5px;flex:none;padding:6px 10px;font-size:12px;border-radius:99px;color:#f3eaf2;background:#ffffff09;border:1px solid #ffffff22}
+    .current .goal-head button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+    .current .goal-head button:hover{background:#ffffff19;border-color:var(--ink)}
+    .current .goal-head button:disabled{opacity:.45;cursor:wait}
+    .current .scene{margin:10px 0 14px;display:flex;flex-direction:column;justify-content:center}
+    .current .scene h2{margin:0;line-height:1.36;font-size:21px;letter-spacing:-.04em;text-wrap:balance}
+    .current .scene .emblem{top:50%;transform:translateY(-50%);height:82px}
+    .current .scene:has(.ambient-ornament){min-height:70px;padding-right:84px}
+    .current .ambient-ornament{pointer-events:none}
+    .current .scene:has(.ambient-ornament)::after{
+      content:'';position:absolute;right:1px;top:50%;width:72px;height:68px;transform:translateY(-50%);
+      background:radial-gradient(ellipse,color-mix(in srgb,var(--tone) 19%,transparent),transparent 70%);
+      pointer-events:none;z-index:-1;
+    }
+    .current .suggestion{display:flex;gap:9px;align-items:flex-start;font-size:14px;line-height:1.58;color:#f2eaf2;padding:12px 14px;border-radius:13px;background:color-mix(in srgb,var(--tone) 8%,#201e27)}
+    .current svg{display:block;flex:none;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+    .current .challenge-line{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:650;color:var(--ink);margin:6px 0 0}
+    .current .challenge-line span{color:#ffda91;letter-spacing:1px}
+    .current details.clues{padding:0;margin:0 0 10px;color:#ede9f0;font-size:13px;line-height:1.6}
+    .current details.clues summary{cursor:pointer;font-weight:650;color:var(--ink);display:flex;gap:7px;align-items:center;padding:9px 12px;background:#ffffff09;border-radius:10px}
+    .current details.clues svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6}
+    .current details.clues p{margin:8px 12px;overflow-wrap:anywhere}
+    .current .suggestion svg{margin-top:2px;color:var(--ink);width:17px;height:17px}
+    .goal-progress{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:650;color:#f4eff7}
+    .goal-progress strong{font-variant-numeric:tabular-nums;font-size:20px;letter-spacing:-.04em;color:var(--ink)}
+    .goal-progress small{font-size:14px;color:#b3aebb;font-weight:550}
+    .segments{display:flex;gap:5px;margin:7px 0 9px}
+    .segments span{flex:1;height:8px;border-radius:6px;background:#ffffff18;overflow:hidden}
+    .segments i{display:block;height:100%;border-radius:inherit;background:linear-gradient(95deg,var(--ink),var(--zq-accent))}
+    .segment-labels:empty{display:none}
+    .segment-labels:not(:empty){margin-bottom:12px}
+    .segment-labels{display:flex;gap:7px;font-size:12.5px;line-height:1.45;color:#bdb7c9}
+    .segment-labels span{flex:1;text-align:center}
+    .segment-labels .filled{color:var(--ink);font-weight:650}
+    .progress-block{margin:13px 0 15px}
+    .progress-block .outcome{margin-top:8px;padding-left:10px;border-left:2px solid var(--ink)}
+    .progress-block p{margin:0;color:#ede9f0;line-height:1.5;font-size:14px;overflow-wrap:anywhere}
+    .progress-block p b{display:inline-block;font-size:12px;font-weight:650;color:var(--ink);margin-right:9px}
+    .progress-block .goal-progress em{font-style:normal;font-size:12px;font-weight:500;color:#c1bace;margin-left:auto}
+    .progress-block.earned .segments i{background:linear-gradient(90deg,#f4b381,#ffdda8)}
+    .progress-block.earned strong{color:#ffdbad}
+    .current .win-banner{display:flex;align-items:center;gap:10px;color:#ffe1a5;font-size:16px;font-weight:750}
+    .current .win-banner b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#ffdc93;color:#35261a;box-shadow:0 0 14px #ffc96555}
+    .current.won .progress-block p{margin-top:10px;color:#f3e4cb}
+    .current .win-banner small{margin-left:auto;color:#efd9b5;font-size:12px}
+    .current.won .challenge-line{display:none}
+    .current.won .scene h2,.current .feedback h3.win-label{color:#ffe1a5}
+    .current.won .progress-block{padding:12px 14px;background:linear-gradient(110deg,#ffbd4921,#ffda8b05);border:1px solid #ffda8b40;border-radius:13px}
+    .current.won .emblem{filter:drop-shadow(0 0 12px #ffc96588)}
+    .current .win-track{margin-top:11px;height:4px;border-radius:8px;background:linear-gradient(90deg,#e4924d,#ffcf77,#fff3c9);box-shadow:0 0 9px #ffc46654;transform-origin:left}
+    .current .vitals .gain{color:#ffe1a5;margin-left:5px;font-weight:700}
+    @media(prefers-reduced-motion:no-preference){
+      .current .win-track{animation:goal-fill .54s ease-out}
+      .current .win-banner b{animation:zq-check .55s ease-out}
+      @keyframes zq-check{0%{opacity:0;transform:scale(.6)}65%{transform:scale(1.16)}100%{opacity:1;transform:scale(1)}}
+    }
+    @media(prefers-reduced-motion:no-preference){
+      .progress-block.earned .segments i{animation:goal-fill .44s ease-out;transform-origin:left}
+      @keyframes goal-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+    }
+    .current .chapter-log{border-top:1px solid #ffffff14}
+    .current .chapter-log>details>summary{cursor:pointer;list-style:none;font-size:13px;font-weight:600;padding:12px 1px;color:#d6cfde}
+    .current .feedback{display:grid;gap:10px;margin:0 0 10px;padding:12px 13px;border-radius:12px;background:#ffffff06;border:1px solid #ffffff10}
+    .current .feedback h3{font-size:12px;font-weight:650;color:var(--ink);margin:0 0 4px}
+    .current .feedback p{font-size:13px;line-height:1.55;color:#e6dfeb;margin:0}
+    .current .turn-note{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-radius:14px;padding:11px 12px;background:linear-gradient(115deg,color-mix(in srgb,var(--ink) 8%,transparent),#ffffff04);border:1px solid #ffffff10}
+    .turn-note h3{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--ink);margin:0 auto 0 0}
+    .turn-note p{width:100%;font-size:13px;line-height:1.5;margin:0;color:#ece7f4;overflow-wrap:anywhere}
+    .current .turn-note .vitals{display:flex;flex-wrap:wrap;gap:6px;font-size:12px;margin:0}
+    .turn-note .vitals span{background:#15121f66;border-radius:9px;padding:4px 7px;color:#d3cddb;overflow-wrap:anywhere}
+    .turn-note .vitals b{color:var(--ink);font-variant-numeric:tabular-nums}
+    .turn-note .vitals i.gain{width:auto;height:auto;margin-right:0}
+    .current.won .turn-note{display:none}
+    .current .chapter-log>details{background:none;border:0;padding:0;margin:0}
+    .current .chapter-log>details[open]{padding-bottom:12px}
+    .current .chapter-log blockquote:first-of-type{padding-top:4px}
+    .current .chapter-log blockquote:first-of-type:before{top:11px}
+    .current .chapter-log blockquote:first-of-type:after{top:19px}
+    .current footer{padding-top:9px;gap:4px}
+    .current footer .sound-switch,.current footer button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:32px;font-size:12px;padding:6px 3px;background:transparent;border:0;color:#c6c1ce}
+    .current footer .sound-switch:before{content:'';width:6px;height:6px;border-radius:50%;background:#767281}
+    .current footer .sound-switch[aria-pressed=true]:before{background:var(--ink);box-shadow:0 0 7px color-mix(in srgb,var(--ink) 40%,transparent)}
+    .current footer button:hover{background:#ffffff0c}
+    .current .story-note{margin:8px 0}
+    .current .goal-head span{color:#bcb6c9;overflow-wrap:anywhere}
+    .current .scene h2{font-size:23px;word-break:keep-all;overflow-wrap:anywhere}
+    .current .challenge-line{margin:0 0 5px;font-size:11px;letter-spacing:0}
+    .current .progress-block{margin:2px 0 16px}
+    .current .goal-progress{font-size:12px;color:#c8c3d3}
+    .current .goal-progress strong{font-size:19px}
+    .current .quest-meter .segments{margin:6px 0 0}
+    .current .quest-meter .segments span{height:9px;background:#ffffff1c}
+    .current .quest-meter .segments i{position:relative;overflow:hidden;background:linear-gradient(90deg,var(--zq-accent),var(--ink))}
+    @media(prefers-reduced-motion:no-preference){
+      .current .quest-meter .segments i{animation:quest-breathe 1.7s ease-in-out infinite}
+      @keyframes quest-breathe{0%,100%{filter:brightness(.9)}50%{filter:brightness(1.6)}}
+      .current .quest-meter[aria-valuenow="0"] .segments span{animation:quest-idle-glow 5s ease-in-out infinite}
+      @keyframes quest-idle-glow{0%,100%{background:#ffffff1c}50%{background:#ffffff30}}
+    }
+    .current .quest-tools{display:flex;align-items:center;gap:5px;padding-top:10px}
+    .current .quest-tools button{display:flex;align-items:center;justify-content:center;gap:5px;padding:7px 3px;flex:auto;background:#ffffff06;border:1px solid #ffffff09;border-radius:13px;color:#ded9e8;font-size:12px;white-space:nowrap}
+    .current .quest-tools svg{width:22px;height:22px;stroke-width:1.45}
+    .current .quest-tools button:hover,.current .quest-tools button[aria-expanded=true]{background:#ffffff10;border-color:#ffffff28;color:white}
+    .current .quest-tools button[aria-expanded=true]{border-color:var(--ink)}
+    .current .quest-tools small{padding:0 4px;border-radius:8px;background:#d2b1ff20;color:#e0caff;font-size:11px;line-height:16px}
+    @media(prefers-reduced-motion:no-preference){
+      .current .quest-tools svg{transition:transform .18s ease-out}
+      .current .quest-tools button:hover svg{transform:translateY(-2px) rotate(-9deg)}
+    }
+    .current .quest-tools button:focus-visible{outline:2px solid var(--ink)}
+    .current .quest-extra{margin-top:10px;line-height:1.55;font-size:13px;overflow-wrap:anywhere}
+    .current .quest-extra[hidden],.current.won .quest-tools,.current.won .quest-extra{display:none}
+    .current .quest-extra.clues{padding:12px 14px;background:#ffffff08;border-radius:12px}
+    .current .clues p{margin:4px 0 0;color:#ddd8e8}
+    .current .clues .outcome{margin:0;color:var(--ink);font-weight:650}
+    .current .quest-extra details.clues{margin:8px 0 0}
+    .current .quest-extra .chapter-log{border:0}
+    .current .quest-extra .chapter-log>details>summary{padding:6px 1px}
+    .current .quest-extra .chapter-log{order:initial}
+    .current .quest-extra .feedback{margin-bottom:6px}
+    .current .quest-extra .feedback h3{overflow-wrap:anywhere}
+    .current .quest-extra .chapter-log>details{margin-top:3px}
+    .chapter summary:focus:not(:focus-visible){outline:none}
+    .chapter summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:6px}
+    .chapter .meter{order:0}
+    .chapter .chapter-log{order:1}
+    .chapter footer{order:2}
+    .chapter .chapter-log button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+    .jewel-grid .btn {--pick:#ffc49e;line-height:1.4;white-space:nowrap;font-size:10px}
+    .jewel-grid img {width:46px;height:46px;object-fit:contain}
     .design-grid [aria-pressed=true] {border-color:var(--pick);background:#ffffff12}
     .dashboard.missed {border-color:#dc966d66;background:linear-gradient(140deg,#302228,#16151c 60%);max-width:min(330px,90vw)}
     .dashboard.missed .genre {color:#ffc398}
@@ -790,6 +1004,10 @@ ${ZQ.themes.css}
     }
 
     _mount() {
+      const fontUrl=window.chrome?.runtime?.getURL?.('assets/PretendardVariable.woff2') || '../assets/PretendardVariable.woff2';
+      const face=new FontFace('ZQ Pretendard','url("'+fontUrl+'")',{weight:'100 900',display:'swap'});
+      document.fonts.add(face);
+      face.load().catch(()=>document.fonts.delete(face));
       const existing = document.getElementById('zeta-quest-root');
       if (existing) existing.remove();
 
@@ -839,7 +1057,13 @@ ${ZQ.themes.css}
 
       this._updateGlow();
       if(['sync','ai'].includes(this.view) && snapshot.room.status==='active' && this.anchorEl.querySelector('#zq-sync'))return;
+      const focusAction=eventType==='story_turn'&&this.anchorEl?.getRootNode?.().activeElement?.dataset?.action;
+      const update=snapshot.room.goalUpdate;
       this._renderAnchor();
+      if(focusAction)this.anchorEl.querySelector('[data-action="'+CSS.escape(focusAction)+'"]')?.focus({preventScroll:true});
+      if(eventType==='story_turn'&&update&&this.isOpen&&snapshot.room.arc?.status==='active'){
+        this._showGoalTransition(update);
+      }
 
       if (['quest_changed','chapter_started','quest_cleared','quest_failed','quest_extended'].includes(eventType)) {
         this.toastWrapEl.replaceChildren();
@@ -910,8 +1134,15 @@ ${ZQ.themes.css}
         if(!this.mini)return;
         const canvas=this.mini.canvas;
         canvas.className=image.className;
-        canvas.setAttribute('role','img');
-        canvas.setAttribute('aria-label',ZQ.ornaments[id]);
+        if (image.classList.contains('ambient-ornament')) {
+          canvas.setAttribute('aria-hidden','true');
+          canvas.removeAttribute('role');
+          canvas.removeAttribute('aria-label');
+        } else {
+          canvas.removeAttribute('aria-hidden');
+          canvas.setAttribute('role','img');
+          canvas.setAttribute('aria-label',ZQ.ornaments[id] || id);
+        }
         const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
         if(changed){
           this.ornamentKey=key;
@@ -920,12 +1151,13 @@ ${ZQ.themes.css}
         const paint=()=>{
           if(document.hidden || !canvas.isConnected || this.host.style.display==='none')return;
           const t=reduced?0:(performance.now()-this.ornamentEpoch)/1000;
-          this.mini.draw(t,reduced?0:Math.sin(t*.91)*.36+Math.max(0,1-t/.7)**3*1.7);
+          const jewel=['tsundere','obsession','moon','butterfly'].includes(id);
+          this.mini.draw(t,reduced?0:jewel?-.12*Math.sin(t*.91)-.09:Math.sin(t*.91)*.36+(canvas.classList.contains('ambient-ornament')?0:Math.max(0,1-t/.7)**3*1.7));
         };
         image.replaceWith(canvas);
         paint();
         if(!reduced){
-          if(changed)canvas.animate([{opacity:0,transform:'scale(.65)'},{opacity:1,transform:'scale(1)'}],{duration:380,easing:'ease-out'});
+          if(changed && !canvas.classList.contains('ambient-ornament'))canvas.animate([{opacity:0,transform:'scale(.65)'},{opacity:1,transform:'scale(1)'}],{duration:380,easing:'ease-out'});
           this.ornamentTimer=setInterval(paint,66);
         }
       }catch{
@@ -935,17 +1167,58 @@ ${ZQ.themes.css}
       }
     }
 
+    _chapterLog(room){
+      const c=room.arc;
+      const labels={active:'진행 중',review:'선택 대기',failed:'미달성',paused:'보류',stopped:'중단',cleared:'완결'};
+      const button=(op,label,id=c.id)=>`<button data-action="chapter" data-op="${op}" data-id="${Number(id)}">${label}</button>`;
+      const records=arc=>(arc.goals||[]).map(g=>'<blockquote><b><small>'+Number(g.turn)+'턴</small>'+escapeHtml(g.label)+' · '+escapeHtml(g.title)+'</b>'+escapeHtml(g.reason)+'</blockquote>').join('')+arc.marks.map(m=>`<blockquote><b><small>${m.turn}턴</small>${escapeHtml(m.label)}</b>${m.action?'<i>나　'+escapeHtml(m.action)+'</i>':''}“${escapeHtml(m.quote)}”</blockquote>`).join('');
+      const history=(room.history||[]).map(h=>`<details><summary>${labels[h.status]} · ${escapeHtml(h.title)}</summary>${records(h)}${['paused','stopped'].includes(h.status)?button('restore','다시 열기',h.id):h.status==='cleared'?button('watch','기념품 보기',h.id):''}</details>`).join('');
+      const moon='<svg aria-hidden="true" viewBox="0 0 24 24"><path fill="#c9b4ff" d="M11 2a10 10 0 1 0 11 12A9 9 0 0 1 11 2Z"/><path fill="#ffe6a6" d="m17 1 1.3 4L22 6.5l-3.7 1.2L17 12l-1.4-4.3L12 6.5 15.6 5Z"/></svg>';
+      const bookmark='<svg aria-hidden="true" viewBox="0 0 24 24"><path fill="#eeaec2" d="M5 5q0-3 3-3h8q3 0 3 3v17l-7-5-7 5Z"/><path fill="#fff0dc" d="M12 13C2 6 11 5 12 8c1-3 10-2 0 5"/></svg>';
+      const stop=`<div class="chapter-actions">
+        ${c.status==='active'?button('pause',moon+'잠시 쉬기'):''}
+        <button data-action="check-stop" aria-controls="stop-check" aria-expanded="false">${bookmark}챕터 중단</button>
+      </div>
+      <div class="stop-check" id="stop-check" hidden>
+        <strong>이 챕터를 중단할까요?</strong>
+        ${c.status==='review'?'검토 중인 선택은 취소돼요. ':''}자동 판정이 멈춰요. 지금까지의 기록은 남고 나중에 이어갈 수 있어요.
+        <div class="chapter-actions"><button data-action="cancel-stop">취소</button>${button('stop','중단 확정')}</div>
+      </div>`;
+      const summary='<summary>'+(c.status==='active'?'챕터 기록':'이야기 기록')+' <span>'+(c.marks.length+(c.goals?.length||0))+'개</span></summary>';
+      let body='';
+      if(c.status==='active'){
+        body='<details open>'+summary+(records(c)||'<p>새로운 사실이 드러나면 이곳에 남아요.</p>')+stop+'</details>';
+      }else if(c.status==='review'){
+        const loss=c.candidate.type==='loss';
+        body='<details open><summary>이번 장면</summary><blockquote>“'+escapeHtml(c.candidate.quote)+'”</blockquote></details>'+
+          (loss?button('confirm','이대로 마무리'):button('move','기존 이야기 보류하고 이동'))+button('continue','계속 이야기하기')+stop;
+      }else{
+        body=c.marks.length?'<details '+(c.status==='failed'?'open':'')+'>'+summary+records(c)+'</details>':'';
+        if(c.status==='cleared')body+=button('watch','기념품 보기');
+        if(['paused','stopped'].includes(c.status)){
+          body+='<div class="resume-row">'+button('resume','이어가기')+button('next','새 이야기 시작')+'</div>';
+          if(c.status==='paused')body+=stop;
+        }else body+=button('next','새 이야기 시작');
+      }
+      return '<div class="chapter-log">'+body+(history?'<details><summary>지난 이야기</summary>'+history+'</details>':'')+'</div>';
+    }
+
     _renderAnchor() {
       const wasVisible = Boolean(this.anchorEl.querySelector('.card'));
+      const oldMeter = this.anchorEl.querySelector('.progress-block:not(.earned)');
+      const lastGoal = this.anchorEl.querySelector('.current h2')?.textContent;
+      const previousFills = Array.from(oldMeter?.querySelectorAll('.segments i') || [], bar => bar.style.width);
       const { room, quest, turnsLeft, urgent, climax, settings } = this.snapshot;
       const themeMeta = THEME_META[visualTheme(this.snapshot)] || THEME_META.custom;
       const pillClasses = ['pill'];
+      const compactGoal = !this.isOpen && room.story && (!room.arc || room.arc.status === 'active') && !this.snapshot.waiting;
+      if (compactGoal) pillClasses.push('goal-pill');
       if (this.isOpen) pillClasses.push('open');
       if (urgent) pillClasses.push('urgent');
       if (climax) pillClasses.push('climax');
       if (this.pulsePending) pillClasses.push('pulse');
 
-      const statusLabel = this.snapshot.pending?'응답 중':this.snapshot.waiting?'연결 대기':room.fromIntro?'작품 소개':room.story?room.turnsUsed+'턴 진행':
+      const statusLabel = this.snapshot.judging?'결과 확인 중':this.snapshot.pending?'이야기 진행 중':this.snapshot.waiting?'연결 대기':room.fromIntro?'작품 소개':compactGoal&&room.goalUpdate?room.goalUpdate.label:room.story?room.turnsUsed+'턴 진행':
         room.status === 'cleared'
           ? 'CLEAR'
           : room.status === 'failed'
@@ -958,21 +1231,41 @@ ${ZQ.themes.css}
         ? '<span class="eq" title="Ambient BGM ON"><span></span><span></span><span></span></span>'
         : '';
 
+      const prefs=this.anchorEl.querySelector('.preferences');
+      const section=prefs?.querySelector('details[open]')?.id;
+      const focused=prefs?.querySelector(':focus');
+      const prefsScroll=prefs?.scrollTop;
       this.anchorEl.innerHTML = `
-        <button class="${pillClasses.join(' ')}" data-action="toggle-card" aria-expanded="${this.isOpen}" aria-label="Zeta Quest ${this.isOpen ? '접기' : '펼치기'}">
+        <button class="${pillClasses.join(' ')}" data-action="toggle-card" aria-expanded="${this.isOpen}" aria-label="Zeta Quest ${compactGoal?escapeHtml(quest.title)+' · ':''}${this.isOpen ? '접기' : '펼치기'}">
           <span class="pill-icon">${themeMeta.icon}</span>
-          <span>${statusLabel}</span>
+          <span class="turn-count">${statusLabel}</span>
           <span class="pill-sep">·</span>
-          <span class="pill-title">${this.snapshot.waiting?"대화 확인 중":escapeHtml(room.fromIntro && this.handlers.onProfile?.()?room.worldGenre||"작품 분석":quest.title)}</span>
+          <span class="pill-title">${this.snapshot.waiting?"대화 확인 중":escapeHtml(compactGoal ? quest.title : room.story&&room.arc?room.arc.title:room.fromIntro && this.handlers.onProfile?.()?room.worldGenre||"작품 분석":quest.title)}</span>
           <span class="pill-sep">·</span>
-          <span class="pill-metric">${this.snapshot.waiting?"…":room.story?"달성 "+(room.completed||0):quest.beats ? room.beats.filter(Boolean).length + "/" + quest.beats.length : room.progress+"%"}</span>
+          <span class="pill-metric">${this.snapshot.waiting?"…":room.story&&room.arc?({paused:'보류',review:'선택 대기',failed:'미달성',cleared:'완결',stopped:'중단'}[room.arc.status]||'기록 '+room.arc.marks.length):room.story?"달성 "+(room.completed||0):quest.beats ? room.beats.filter(Boolean).length + "/" + quest.beats.length : room.progress+"%"}</span>
           ${eqHtml}
           <span class="pill-chevron">▾</span>
         </button>
         ${this.isOpen ? this._renderCardHtml() : ''}
       `;
+      const nextPrefs=this.anchorEl.querySelector('.preferences');
+      if(prefs && nextPrefs){
+        if(section) nextPrefs.querySelector('#'+section).open=true;
+        if(focused){
+          const key=el=>JSON.stringify([el.tagName,el.closest('details')?.id,el.dataset]);
+          [...nextPrefs.querySelectorAll('button,select,summary')].find(el=>key(el)===key(focused))?.focus({preventScroll:true});
+        }
+        nextPrefs.scrollTop=prefsScroll;
+      }
       if (!wasVisible && this.isOpen) this.anchorEl.querySelector('.card')?.classList.add('enter');
 
+      if (previousFills.length && lastGoal === quest.title && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        this.anchorEl.querySelectorAll('.progress-block .segments i').forEach((bar,index) => {
+          if (previousFills[index] && previousFills[index] !== bar.style.width) {
+            bar.animate([{width:previousFills[index]}, {width:bar.style.width}], {duration:420,easing:'ease-out'});
+          }
+        });
+      }
       this._showOrnament();
       const picker=this.anchorEl.querySelector('[data-ornament]');
       if(picker)picker.onchange=()=>this.handlers.onOrnament('model',picker.value);
@@ -1005,6 +1298,122 @@ ${ZQ.themes.css}
       if (this.view === 'custom') return this._renderCustomView();
       if (this.view === 'settings') return this._renderSettingsView();
       return this._renderMainView();
+    }
+
+    _segments(fills, labels) {
+      const bars = fills.map(value => `<span><i style="width:${value}%"></i></span>`).join('');
+      const captions = labels.map((text,i) => `<span class="${fills[i]===100?'filled':''}">${escapeHtml(text)}</span>`).join('');
+      return `<div class="segments" aria-hidden="true">${bars}</div><div class="segment-labels">${captions}</div>`;
+    }
+
+    _goalMeter(prog) {
+      const {room,pending,judging}=this.snapshot;
+      if(room.challenge?.source==='waiting')return '<p>이야기가 더 이어지면 새 목표를 찾아볼게요.</p>';
+      const phase=pending?(judging?'결과 확인 중':'이야기가 이어지는 중…'):'퀘스트 진행도';
+      const percent=Number.isFinite(prog)?Math.round(prog):0;
+      return '<div class="goal-progress">'+phase+'<strong>'+percent+'%</strong></div>'+
+        '<div class="quest-meter" role="progressbar" aria-label="현재 퀘스트 진행도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+percent+'">'+
+        this._segments([percent],[])+'</div>';
+    }
+
+    _showGoalTransition(update) {
+      const card=this.anchorEl.querySelector('.current');
+      if(!card)return;
+      const reveal=()=>{
+        if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+        for(const node of card.querySelectorAll('.scene h2,.suggestion,.progress-block')){
+          node.animate([{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'translateY(0)'}],{duration:240,easing:'ease-out'});
+        }
+      };
+      if(update.result!=='solved')return reveal();
+      const heading=card.querySelector('.scene h2'), meter=card.querySelector('.progress-block');
+      const next=heading.textContent;
+      const content=document.createDocumentFragment();
+      content.append(...meter.childNodes);
+      card.classList.add('won');
+      heading.textContent=update.title;
+      meter.innerHTML='<div class="win-banner"><b>✓</b>퀘스트 달성<small>'+Number(update.turn)+'턴</small></div><div class="win-track"></div>';
+      if(update.reason){
+        const reason=document.createElement('p');
+        reason.textContent=update.reason;
+        meter.append(reason);
+      }
+      setTimeout(()=>{
+        if(!card.isConnected)return;
+        card.classList.remove('won');
+        heading.textContent=next;
+        meter.replaceChildren(content);
+        reveal();
+      },2200);
+    }
+
+    showGoalComplete(previous) {
+      const meter = this.anchorEl.querySelector('.current .progress-block');
+      if (!meter || !previous?.quest?.title) return;
+      const paired = previous.room.aiCriteria?.length === 2;
+      const next = document.createDocumentFragment();
+      next.append(...meter.childNodes);
+      meter.classList.add('earned');
+      meter.innerHTML = `<div class="goal-progress">이전 목표 달성<strong>${paired?'2 / 2':'100%'}</strong></div>
+        ${this._segments(paired?[100,100]:[100],[])}<p>${escapeHtml(previous.quest.title)}</p>`;
+      setTimeout(() => {
+        if (!meter.isConnected) return;
+        meter.classList.remove('earned');
+        meter.replaceChildren(next);
+      }, 1800);
+    }
+
+    _activeChapter({title, chapterIcon, log, status, prog, vitalsList, errNote}) {
+      const {room, quest, pending, trophyCount} = this.snapshot;
+      const arc = room.arc;
+      const icon = path => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
+      const shuffle = icon('M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c1.8 0 3.1-1.6 4.4-3.6M14 9c1.4-2 2.5-3 4-3h3m-3-3 3 3-3 3');
+      const charm = art => `<svg aria-hidden="true" viewBox="0 0 24 24">${art}</svg>`;
+      const lens = charm(`<path d="m15 15 5 5" stroke="#dfa067" stroke-width="4"/><circle cx="10" cy="10" r="7.5" fill="#584367" stroke="#ffcf82"/><path d="M10 4.5Q11 9 15 10Q11 11 10 15Q9 11 5 10Q9 9 10 4.5" fill="#ffedab" stroke="none"/><path d="M20 3v4m-2-2h4" stroke="#ffe8b5"/>`);
+      const challenge=room.challenge;
+      const hint=challenge?.source==='waiting'?'':challenge?.pattern?room.aiHint:prog<50?quest.hints?.[0]:'';
+      const level=challenge?.level==='심화'?'★★★ 심화':'★★☆ 도전';
+      const objective=room.aiCriteria?.[0];
+      const clues=(objective&&objective!==title?'<p class="outcome">'+escapeHtml(objective)+'</p>':'')+
+        (hint&&hint!==title&&hint!==objective?'<p>'+escapeHtml(hint)+'</p>':'')+
+        (challenge?.stalled>=2&&challenge.extra?'<details class="clues"><summary>추가 단서 보기</summary><p>'+escapeHtml(challenge.extra)+'</p></details>':'');
+      const book=charm(`<rect x="4" y="3" width="16" height="18" rx="3" fill="#8765b6" stroke="#dfc4ff"/><path d="M19 17H7q-4 0-2 3h14" fill="#fff2df" stroke="#dfc4ff"/><path d="M8 4v12" stroke="#c6a2ef"/><path d="M14 14C6 9 12 6 14 9C16 6 22 9 14 14M14 18h3v5l-1.5-1.5L14 23Z" fill="#ffbfda" stroke="none"/>`);
+      const sliders=charm(`<path d="M3 7h18M3 17h18" stroke="#a6dfed" stroke-width="2"/><path d="M4 7V3l3 1.7h2L12 3v4a4 4 0 0 1-8 0Z" fill="#97daea" stroke="#cff8ff"/><path d="M6.6 7v.6m2.8-.6v.6" stroke="#334062"/><circle cx="16" cy="17" r="3.5" fill="#ffacc3" stroke="#ffdae6"/>`);
+      const count=arc ? arc.marks.length+(arc.goals?.length||0) : room.completed||0;
+      const previous = !pending && (room.goalUpdate || /^(이전 목표|목표 변경)/.test(status));
+      const shortQuote=!pending&&!room.aiReason&&room.aiChosen&&room.aiAnchor&&room.aiAnchor.trim().length<7;
+      const reason=shortQuote ? (prog>0?'목표에 한 걸음 가까워졌어요. 다음 반응을 살펴보세요.':'다음 대화에서 어떤 반응이 나오는지 살펴보세요.')
+        : (!arc || pending || room.aiReason || room.aiAnchor || room.attempts)
+        ? status : '다음 답변에서 목표 행동과 상대의 반응을 확인해요.';
+      const chapter = arc?.marks.length ? arc.title : '새로운 이야기';
+      return `<div class="card dashboard story chapter current" data-phase="active">
+        <div class="goal-head">
+          <span>${arc?'CH. '+String(arc.id).padStart(2,'0')+'　'+escapeHtml(chapter):room.fromIntro?'첫 장면 준비 중':'장면 퀘스트'}</span>
+          <button data-action="reroll" ${pending?'disabled':''}>${shuffle}다른 목표</button>
+        </div>
+        <header class="scene">${chapterIcon}${challenge?.pattern?`<div class="challenge-line"><span>${level}</span>${escapeHtml(challenge.pattern)}</div>`:''}<h2>${escapeHtml(title)}</h2></header>
+        <div class="progress-block" role="status">${this._goalMeter(prog)}</div>
+        <section class="turn-note" aria-label="이번 대화">
+          <h3>${icon('M20 11a8 8 0 0 1-8 8H9l-5 2 1-6a8 8 0 1 1 15-4ZM9 11h.1m3 0h.1m3 0h.1')}이번 대화</h3>
+          <div class="vitals" aria-label="관계 수치">${vitalsList}</div>
+          <p>${escapeHtml(previous ? '새 목표에 대한 첫 반응을 기다려요.' : reason)}</p>
+        </section>
+        ${errNote?'<div class="story-note">'+escapeHtml(errNote)+'</div>':''}
+        <div class="quest-tools">
+          ${clues?`<button data-action="quest-clues" aria-expanded="false" aria-controls="quest-clues" title="목표와 단서">${lens}힌트 살짝</button>`:''}
+          <button data-action="quest-records" aria-expanded="false" aria-controls="quest-records" title="이야기 기록과 이전 목표 결과">${book}이야기책 <small>${count}</small></button>
+          <button data-action="view-settings" title="음악 · 효과음 · AI 설정">${sliders}내 설정</button>
+        </div>
+        <div class="quest-extra clues" id="quest-clues" hidden>${clues}</div>
+        <div class="quest-extra" id="quest-records" hidden>
+        ${previous?`<section class="feedback" aria-label="이전 목표 결과">
+          <h3 class="${room.goalUpdate?.result==='solved'?'win-label':''}">${room.goalUpdate?escapeHtml((room.goalUpdate.result==='solved'?'✓ 달성':room.goalUpdate.label)+' · '+room.goalUpdate.title):'이전 목표 결과'}</h3>
+          <p>${escapeHtml(room.goalUpdate?.reason||reason)}</p>
+        </section>`:''}
+        ${log||'<p>지금까지 달성한 목표 '+count+'개</p>'}
+        ${trophyCount?'<button data-action="shelf">전시실</button>':''}
+        </div>
+      </div>`;
     }
 
     _renderMainView() {
@@ -1042,68 +1451,67 @@ ${ZQ.themes.css}
       }
       if(active && (room.story || this.snapshot.waiting)){
         const waiting=this.snapshot.waiting && !this.snapshot.pending;
-        const goals=this.snapshot.goals||[];
-        const current=goals.find(g=>g.id===room.target);
-        const tabs=['대사','행동','장소'].map(kind=>{
-          const options=goals.filter(g=>g.kind===kind);
-          const option=options[(options.indexOf(current)+1)%options.length];
-          if(!option)return '';
-          return `<button data-action="goal" data-goal="${option.id}" title="${escapeHtml(option.title)}" aria-pressed="${current?.kind===kind}" ${this.snapshot.pending?'disabled':''}>${kind}${current?.kind===kind && options.length>1?' ↻':''}</button>`;
-        }).join('');
-
-        const title=waiting?'대화 확인 중':quest.title;
+        const arc=room.arc;
+        const blocked=arc&&arc.status!=='active';
+        const title=waiting?'대화 확인 중':blocked?arc.title:quest.title;
+        const log=arc?this._chapterLog(room):'';
+        const phase=arc?.status;
+        const stateText={paused:'잠시 쉬는 중',review:'선택 대기',failed:'미달성',stopped:'중단한 이야기',cleared:'챕터 완결'};
+        const message=blocked?arc.notice||({
+          paused:'이어가기를 누르면 다음 대화부터 기록해요.',
+          stopped:'지금까지의 기록은 남아 있어요.',
+          review:arc.candidate?.type==='loss'?'여기서 이야기를 마무리할까요?':'다른 이야기로 옮길까요?',
+          failed:'마지막 순간을 기록으로 남겼어요.',
+          cleared:'“'+arc.marks.at(-1)?.quote+'”'
+        })[phase]:'';
+        const emblem=({paused:'moon',stopped:'hourglass',review:'compass',failed:'nocturne',cleared:this.snapshot.chapterArt||this.snapshot.ornament.id})[phase]||'star';
+        const prop = phase === 'active' ? ZQ.storyManager.chapterProp(arc) : null;
+        const art = prop?.id || (blocked ? emblem : null);
+        const emblemPath = art && 'assets/' + art + '.webp';
+        const chapterIcon = art ? '<img class="emblem" src="'+(window.chrome?.runtime?.getURL?.(emblemPath)||'../'+emblemPath)+'" alt="">' : '';
         const meter=this.handlers?.getMeter?.()||{};
         const ext=Boolean(window.chrome?.runtime?.id);
-        const errNote=ext&&settings.autoAI&&meter.lastError?({offline:'로컬 AI 서버 미연결 (node scripts/gemini.cjs)',limit:'AI 호출 한도 초과 · 로컬 판정 중',config:'Gemini 키 설정 확인 필요',service:'AI 응답 지연 · 로컬 판정 중'}[meter.lastError]):ext&&!settings.autoAI?'아래 ✦ AI를 켜면 대화 맥락 판정을 쓸 수 있어요.':'';
-        const prog = Math.max(0, Math.min(100, room.progress || 15));
-        const delta = room.progressDelta || 0;
-        const deltaTag = delta > 0 ? ` (+${delta}%)` : delta < 0 ? ` (${delta}%)` : '';
-        const stepLabel = this.snapshot.pending ? '답변 평가 중…' : prog >= 75 ? '달성 임박!'+deltaTag : delta < 0 ? '거리가 멀어졌어요'+deltaTag : delta > 0 ? '목표에 가까워졌어요'+deltaTag : '장면 진행도';
-        const status=waiting?'최근 답변을 아직 읽지 못했어요.':this.snapshot.pending?'답변이 끝나면 달성도를 평가해요.':room.fromIntro?'첫 장면이 보이면 목표를 맞춰요.':room.aiReason?room.aiReason:room.aiChosen&&room.aiAnchor?'“'+room.aiAnchor+'”':room.lastCommentary?.startsWith('세 번의 답변')?'단서가 없어 새 목표를 추천했어요.':quest.goal;
-        const criteriaHtml=(room.aiCriteria||[]).length?'<div style="margin-bottom:4px;opacity:.85">'+room.aiCriteria.map((c,i)=>(i+1)+'. '+escapeHtml(c)).join('<br>')+'</div>':'';
+        const errNote=ext&&settings.autoAI&&!this.snapshot.pending&&meter.lastError?({offline:'로컬 AI 서버 미연결 (node scripts/gemini.cjs)',limit:'AI 호출 한도 초과 · 로컬 판정 중',config:'Gemini 키 설정 확인 필요',service:'AI 요청 처리 실패',timeout:'AI 응답 시간 초과',format:'AI 응답 형식 오류',evidence:'판정 근거를 원문에서 확인하지 못했어요.'}[meter.lastError]):'';
+        const prog = Math.max(0, Math.min(100, room.progress ?? 0));
+        const status=waiting?'최근 답변을 아직 읽지 못했어요.':this.snapshot.judging?'이번 선택으로 달라진 점을 살펴보고 있어요.':this.snapshot.pending?'내 선택에 어떤 반응이 돌아올까요?':room.fromIntro?'첫 장면이 보이면 목표를 맞춰요.':room.aiReason?room.aiReason:room.aiChosen&&room.aiAnchor?'“'+room.aiAnchor+'”':room.lastCommentary?.startsWith('세 번의 답변')?'단서가 없어 새 목표를 추천했어요.':quest.goal;
+        const objective = message || status;
         const vitalsList=room.aiStats?.length
-          ? room.aiStats.map(s=>`<span>${escapeHtml(s.label)} <b>${s.value}</b></span>`).join('')
+          ? room.aiStats.map(s=>{
+            const delta=!this.snapshot.pending&&room.goalUpdate?.result==='solved'&&room.statDeltas?.find(d=>d.label===s.label)?.delta;
+            const gain=Number.isFinite(delta)&&delta>0?'<i class="gain">+'+delta+'</i>':'';
+            return '<span>'+escapeHtml(s.label)+' <b>'+escapeHtml(s.value)+'</b>'+gain+'</span>';
+          }).join('')
           : (THEME_META[visualTheme(this.snapshot)]?.stats||[['호감','affection'],['긴장','tension']]).map(([label,key])=>`<span>${escapeHtml(label)} <b>${score(key)}</b></span>`).join('');
-        return `<div class="card dashboard story">
-          <header class="scene"><img class="ornament-preview" src="${artwork}" alt="">
-            <div class="genre">${waiting?'연결 대기':room.fromIntro?'작품 기반 추천':room.aiChosen?'장면 퀘스트 · ✦ AI':'장면 퀘스트'}</div>
-            <h2>${escapeHtml(title)}</h2><div class="objective">${escapeHtml(status)}</div>
+        if (!blocked && !waiting) {
+          const decoration = chapterIcon || '<img class="emblem ornament-preview ambient-ornament" src="'+artwork+'" alt="">';
+          return this._activeChapter({title, chapterIcon:decoration, log, status, prog, vitalsList, errNote});
+        }
+        return `<div class="card dashboard story chapter" data-phase="${escapeHtml(phase||'waiting')}">
+          <header class="scene">${chapterIcon}
+            <div class="genre">${arc?'CH. '+String(arc.id).padStart(2,'0')+' · '+stateText[phase]:'장면 준비 중'}</div>
+            <h2>${escapeHtml(title)}</h2><div class="objective">${escapeHtml(objective)}</div>
           </header>
-          ${waiting?'':`<div class="meter">
-            <div class="reading"><span>${stepLabel}</span><b>${prog}%</b><small>달성 ${room.completed||0}</small></div>
-            <div class="bar-track"><div class="bar-fill bar-prog" style="width:${prog}%"></div></div>
-            <div class="vitals">${vitalsList}</div>
-          </div>
-          <div class="story-sub" role="status">
-            <details><summary>힌트</summary>${criteriaHtml}<p>${escapeHtml(quest.hints?.[0]||'')}</p></details>
-            <div class="sub-links">${this.snapshot.trophyCount?'<button data-action="shelf">🏆 '+this.snapshot.trophyCount+'</button>':''}<button data-action="reroll" ${this.snapshot.pending?'disabled':''}>↻ 다른 목표</button></div>
-          </div>
-          ${errNote?'<div class="story-note">'+escapeHtml(errNote)+'</div>':''}`}
-          <footer>
-            <button class="sound-switch" data-action="toggle-bgm" aria-pressed="${settings.bgmEnabled}"><span>♫ 음악</span><b>${settings.bgmEnabled?'ON':'OFF'}</b></button>
-            <button class="sound-switch" data-action="toggle-sfx" aria-pressed="${settings.sfxEnabled}"><span>♬ 효과음</span><b>${settings.sfxEnabled?'ON':'OFF'}</b></button>
-            ${window.chrome?.runtime?.id?`<button class="sound-switch" data-action="toggle-ai" aria-pressed="${settings.autoAI}"><span>✦ AI</span><b>${settings.autoAI?'ON':'OFF'}</b></button>`:''}
-            <button data-action="view-settings">설정</button>
-          </footer>
+          ${log}
+          <footer><button data-action="view-settings">내 설정</button></footer>
         </div>`;
       }
       const suggestion = activeHint || (quest.beats && quest.hints[0]) || prompts[quest.baseTheme || theme] || quest.hints?.[0] || quest.goal;
       const guide = this.snapshot.pending ? '답변을 기다리는 중이에요.' : room.turnsUsed ? room.lastCommentary : suggestion;
       const label = this.snapshot.pending ? '내 말 반영 중' : room.turnsUsed ? '이번 반응' : '첫마디 추천';
       const progress = Math.min(100, 100 * room.progress / quest.clearThreshold);
-      const next = climax ? '클리어까지 ' + (quest.clearThreshold-room.progress) + '%p' : '이렇게 말해볼까요?';
+      const next = quest.beats ? '다음 행동' : climax ? '클리어까지 ' + (quest.clearThreshold-room.progress) + '점' : '이렇게 말해볼까요?';
       return `
         <div class="card dashboard">
           <header class="scene">
             <img class="ornament-preview" src="${artwork}" alt="">
             <div class="genre">${room.autoRecommended?'자동 · ':''}${escapeHtml(quest.genre)}</div>
             <h2>${escapeHtml(quest.title)}</h2>
-            <div class="objective">${quest.beats ? quest.beats.map(([label],i)=>'<span class="criterion '+(room.beats[i]?'done':'')+'">'+(room.beats[i]?'✓ ':'○ ')+escapeHtml(label)+'</span>').join('') : escapeHtml(quest.goal.replace(/^\d+턴 안에 /,''))}</div>
+            ${quest.beats ? '' : '<div class="objective">'+escapeHtml(quest.goal.replace(/^\d+턴 안에 /,''))+'</div>'}
           </header>
           <div class="meter">
-            <div class="reading"><span>${escapeHtml(quest.beats?'달성 조건':quest.id==='tsundere'?'퀘스트 진행도':quest.secondaryLabel || '진행도')}</span>
-              ${quest.beats ? "<b>"+room.beats.filter(Boolean).length+" / "+quest.beats.length+"</b>" : "<b>"+room.progress+"%</b><small>목표 "+quest.clearThreshold+"%</small>"}</div>
-            <div class="bar-track"><div class="bar-fill bar-prog" style="width:${progress}%"></div></div>
+            <div class="reading"><span>${escapeHtml(quest.beats?'달성 조건':quest.secondaryLabel || '진행도')}</span>
+              ${quest.beats ? "<b>"+room.beats.filter(Boolean).length+" / "+quest.beats.length+"</b>" : "<b>"+room.progress+"</b><small>/ "+quest.clearThreshold+"점</small>"}</div>
+            ${quest.beats ? this._segments(quest.beats.map((_,i)=>room.beats[i]?100:0),quest.beats.map(([name])=>name)) : `<div class="bar-track"><div class="bar-fill bar-prog" style="width:${progress}%"></div></div>`}
             <div class="vitals"><span><i style="background:${moodMeta.dot}"></i>${moodMeta.label}</span>
               <span>호감 <b>${score('affection')}</b></span><span>긴장 <b>${score('tension')}</b></span>
             </div>
@@ -1111,16 +1519,14 @@ ${ZQ.themes.css}
           <div class="estimates"><span>설렘 ${score('flutter')}</span><span>${room.observations?.length ? '최근 답변 '+room.observations.length+'개 기반 추정' : '대화 단서 기다리는 중'}</span></div>
           <div class="guide"><strong>${label}</strong>${escapeHtml(guide)}
             ${active && !this.snapshot.pending && (activeHint || climax) && room.turnsUsed ? '<div><strong>'+next+'</strong>'+escapeHtml(activeHint || quest.hints?.[room.turnsUsed % quest.hints.length] || suggestion)+'</div>' : ''}
-            ${!active ? '<div><strong>'+(room.status==='cleared' ? room.turnsUsed+'턴 만에 성공' : quest.beats ? '남은 목표 '+(quest.beats.length-room.beats.filter(Boolean).length)+'개' : '목표까지 '+(quest.clearThreshold-room.progress)+'%p 부족')+'</strong></div>' : ''}
+            ${!active ? '<div><strong>'+(room.status==='cleared' ? room.turnsUsed+'턴 만에 성공' : quest.beats ? '남은 목표 '+(quest.beats.length-room.beats.filter(Boolean).length)+'개' : '목표까지 '+(quest.clearThreshold-room.progress)+'점 부족')+'</strong></div>' : ''}
           </div>
           ${this.snapshot.nextQuest ? '<button data-action="next-chapter">다음 퀘스트 · '+escapeHtml(this.snapshot.nextQuest.title)+'</button>' : ""}
-          <nav aria-label="장면 미리보기">
+          <nav aria-label="장면 연출과 퀘스트">
             <button data-action="preview-success">◇ 성공 연출</button>
             <button data-action="preview-failure">◇ 실패 연출</button>
-          </nav>
-          <div class="quest-links">
             <button data-action="view-quests">퀘스트 변경</button>
-          </div>
+          </nav>
           <footer>
             <button class="sound-switch" data-action="toggle-bgm" aria-pressed="${settings.bgmEnabled}"><span>♫ 음악</span><b>${settings.bgmEnabled?'ON':'OFF'}</b></button>
             <button class="sound-switch" data-action="toggle-sfx" aria-pressed="${settings.sfxEnabled}"><span>♬ 효과음</span><b>${settings.sfxEnabled?'ON':'OFF'}</b></button>
@@ -1201,16 +1607,48 @@ ${ZQ.themes.css}
       const { settings } = this.snapshot;
       const meter=this.handlers?.getMeter?.();
       const cost=(i,o)=>((i*.30+o*2.50)*1400/1e6).toFixed(2);
+      const toggle=(action,label,symbol,on,note='')=>`
+        <button class="pref-switch" role="switch" aria-checked="${!!on}" data-action="toggle-${action}">
+          <b aria-hidden="true">${symbol}</b>${label}${note?'<small>'+note+'</small>':''}<i aria-hidden="true"></i>
+        </button>`;
+      const {design,ornament}=this.snapshot;
+      const themeOptions=[['auto','자동',this.snapshot.quest.baseTheme],['tsundere','로켓'],['obsession','하트'],['ropan','왕관'],['custom','프리즘'],['lantern','등불'],['compass','나침반'],...Object.entries(THEME_META).filter(([key])=>ZQ.themes.artwork({quest:{id:key}})).map(([key,meta])=>[key,meta.label.split(' · ')[0]])];
+      const themeName=themeOptions.find(([id])=>id===design)?.[1];
       return `
-        <div class="card">
+        <div class="card preferences">
           <div class="sub-head">
-            <span>Stage & 판정 엔진 설정</span>
+            <span>내 설정</span>
             <button class="btn" data-action="view-main">닫기</button>
           </div>
-          <div class="design-choice">
-            <strong>이 대화방의 연출</strong>
-            <div>${escapeHtml(this.snapshot.quest.genre)} · ${escapeHtml(this.snapshot.room.autoRecommended?(this.snapshot.room.reason || "자동 추천"):"직접 선택")}</div>
-            <div>테마를 고르면 화면과 음악이 함께 바뀌어요.</div>
+          <div class="pref-group">
+            ${toggle('bgm','배경 음악','♫',settings.bgmEnabled,'새로 열면 켜져요')}
+            ${toggle('sfx','효과음','♪',settings.sfxEnabled)}
+            ${toggle('glow','화면 가장자리 빛','✧',settings.glowEnabled)}
+          </div>
+          ${window.chrome?.runtime?.id?`<div class="pref-group">
+            <div>
+              ${toggle('ai','자동 AI 판정','✦',settings.autoAI)}
+              <p class="pref-note">켜면 입장과 답변 완료 시 소개 또는 요약과 최근 대화 일부를 Google에 보내요. 요금이 발생할 수 있고 무료 등급에서는 제품 개선에 쓰일 수 있어요.</p>
+            </div>
+            <details name="prefs" id="pref-usage"><summary>AI 사용량<small>이 탭 · ${meter.requests}회 측정</small></summary>
+              <div class="guide">연결에 실패하면 로컬로 진행해요.<br>이 탭 · 측정 ${meter.requests}회 · 재사용 ${meter.reused}회 · 미확인 ${meter.unknown}회<br>입력 ${meter.input} / 출력 ${meter.output} (추론 ${meter.thinking} 포함)<br>유료 환산 약 ${cost(meter.input,meter.output)}원 · $1 = 1,400원<br>속도 · 첫 표시 ${meter.timings?.firstReadyMs!=null?meter.timings.firstReadyMs+'ms':'—'} · AI 입장 ${meter.timings?.openingAiMs!=null?meter.timings.openingAiMs+'ms':'—'} · AI 턴 ${meter.timings?.turnAiMs!=null?meter.timings.turnAiMs+'ms':'—'} · 전체 턴 ${meter.timings?.lastTurnMs!=null?meter.timings.lastTurnMs+'ms':'—'}
+          <div class="usage-list">최근 요청별 사용량<br>${meter.history.map(r=>r.kind+(r.ms!=null?' ('+r.ms+'ms)':'')+' · '+(r.cached?'재사용 · 0원':r.known?'입력 '+r.input+' / 출력 '+r.output+' (추론 '+(r.thinking??'미확인')+') · '+cost(r.input,r.output)+'원':'미확인')).join('<br>')||'아직 요청이 없어요.'}</div></div>
+            </details>
+          </div>`:''}
+          <div class="pref-group">
+            <details name="prefs" id="pref-theme" class="design-choice">
+              <summary>장면 테마<small>${escapeHtml(themeName || '자동')}</small></summary>
+              <div>화면과 배경 음악이 함께 바뀌어요.</div>
+            <div class="design-grid">
+              ${themeOptions.map(([id,label,base])=>{
+                const meta=THEME_META[base||id] || THEME_META.custom;
+                const selected=(this.snapshot.design || 'auto')===id;
+                return `<button class="btn" data-action="design" data-design="${id}" aria-pressed="${selected}" style="--pick:${meta.swatch}"><span>${meta.icon}</span>${label}</button>`;
+              }).join('')}
+            </div>
+            </details>
+            <details name="prefs" id="pref-item" class="design-choice">
+              <summary>소품과 색상<small>${escapeHtml(ZQ.ornaments[ornament.model] || '자동')}</small></summary>
             <div class="ornament-editor">
               <img class="ornament-preview" alt="" src="${window.chrome?.runtime?.getURL?.('assets/'+this.snapshot.ornament.id+'.webp') || '../assets/'+this.snapshot.ornament.id+'.webp'}">
               <label>3D 소품<select data-ornament="model">
@@ -1220,40 +1658,21 @@ ${ZQ.themes.css}
                 ${Object.entries({auto:['원색'],...ZQ.finishes}).map(([id,[name,metal,gem]])=>`<button title="${name}" aria-label="${name}" aria-pressed="${this.snapshot.ornament.finish===id}" data-action="finish" data-finish="${id}" style="background:${metal?'linear-gradient(135deg,#'+metal.toString(16).padStart(6,'0')+' 38%,#'+gem.toString(16).padStart(6,'0')+' 40%)':'#302e3b'}">${metal?'':'↺'}</button>`).join('')}
               </div>
             </div>
-            <div>소품과 색은 음악에 영향을 주지 않아요. 공유 영상은 기본색으로 저장돼요.</div>
-            <div class="design-grid">
-              ${[['auto','자동',this.snapshot.quest.baseTheme],['tsundere','로켓'],['obsession','하트'],['ropan','왕관'],['custom','프리즘'],['lantern','등불'],['compass','나침반'],...Object.entries(THEME_META).filter(([key])=>ZQ.themes.artwork({quest:{id:key}})).map(([key,meta])=>[key,meta.label.split(' · ')[0]])].map(([id,label,base])=>{
-                const meta=THEME_META[base||id] || THEME_META.custom;
-                const selected=(this.snapshot.design || 'auto')===id;
-                return `<button class="btn" data-action="design" data-design="${id}" aria-pressed="${selected}" style="--pick:${meta.swatch}"><span>${meta.icon}</span>${label}</button>`;
-              }).join('')}
+            <div class="design-grid jewel-grid" role="group" aria-label="보석 소품 빠른 선택">
+              ${['tsundere','obsession','moon','butterfly'].map(id=>`<button class="btn" data-action="jewel" data-model="${id}" aria-pressed="${this.snapshot.ornament.model===id}"><img alt="" src="${window.chrome?.runtime?.getURL?.('assets/'+id+'.webp') || '../assets/'+id+'.webp'}">${ZQ.ornaments[id]}</button>`).join('')}
             </div>
-          </div>
-          <div class="toggle-row">
-            <span>장면 무드 앰비언트 글로우</span>
-            <button class="btn ${settings.glowEnabled ? 'active' : ''}" data-action="toggle-glow">
-              ${settings.glowEnabled ? 'ON' : 'OFF'}
-            </button>
-          </div>
-          <div class="toggle-row">
-            <span>퀘스트 음악 · 새로 열면 ON</span>
-            <button class="btn ${settings.bgmEnabled ? 'active' : ''}" data-action="toggle-bgm">
-              ${settings.bgmEnabled ? 'ON' : 'OFF'}
-            </button>
-          </div>
-          <div class="toggle-row">
-            <span>클리어·시그널 효과음</span>
-            <button class="btn ${settings.sfxEnabled ? 'active' : ''}" data-action="toggle-sfx">
-              ${settings.sfxEnabled ? 'ON' : 'OFF'}
-            </button>
-          </div>
+            <div>소품과 색은 음악에 영향을 주지 않아요. 공유 영상은 기본색으로 저장돼요.</div>
+            </details>
+            <details name="prefs" id="pref-more">
+              <summary>더 보기<small>엔딩 음악 · 퀘스트</small></summary>
           <div class="genre">엔딩 음악 미리 듣기 · ${this.handlers?.getEndingLabel?.() || '현재 장면'}</div>
           <div class="quest-links"><button class="btn" data-action="listen" data-track="cleared">▷ 성공</button><button class="btn" data-action="listen" data-track="failed">▷ 실패</button><button class="btn" data-action="listen" data-track="stop">정지</button></div>
-          ${window.chrome?.runtime?.id?`<button class="btn" data-action="toggle-ai">자동 AI 판정 ${settings.autoAI?'ON':'OFF'}</button>
-          <div class="guide">자동 장면에서 입장과 매 답변마다 소개 또는 요약, 최근 발화 일부를 Google에 보내요. 무료 등급에서는 제품 개선에 사용될 수 있어요. 연결 실패 시 로컬로 진행해요.<br>이 탭 · 측정 ${meter.requests}회 · 재사용 ${meter.reused}회 · 미확인 ${meter.unknown}회<br>입력 ${meter.input} / 출력 ${meter.output} (추론 ${meter.thinking} 포함)<br>유료 환산 약 ${cost(meter.input,meter.output)}원 · $1 = 1,400원<br>속도 · 첫 표시 ${meter.timings?.firstReadyMs!=null?meter.timings.firstReadyMs+'ms':'—'} · AI 입장 ${meter.timings?.openingAiMs!=null?meter.timings.openingAiMs+'ms':'—'} · AI 턴 ${meter.timings?.turnAiMs!=null?meter.timings.turnAiMs+'ms':'—'} · 전체 턴 ${meter.timings?.lastTurnMs!=null?meter.timings.lastTurnMs+'ms':'—'}
-          <details><summary>최근 요청별 사용량</summary>${meter.history.map(r=>r.kind+(r.ms!=null?' ('+r.ms+'ms)':'')+' · '+(r.cached?'재사용 · 0원':r.known?'입력 '+r.input+' / 출력 '+r.output+' (추론 '+r.thinking+') · '+cost(r.input,r.output)+'원':'미확인')).join('<br>')}</details></div>`:''}
+          <div class="quest-links">
           <button class="btn" data-action="view-quests">퀘스트 변경</button>
           ${this.snapshot.trophyCount?'<button class="btn" data-action="shelf">트로피 전시실 열기</button>':''}
+          </div>
+            </details>
+          </div>
         </div>
       `;
     }
@@ -1354,7 +1773,24 @@ ${ZQ.themes.css}
       this.anchorEl.querySelectorAll('[data-action]').forEach((el) => {
         el.addEventListener('click', async (e) => {
           const action = el.getAttribute('data-action');
-          if (action === 'toggle-card') {
+          if(action==='quest-clues'||action==='quest-records'){
+            const expand=el.getAttribute('aria-expanded')!=='true';
+            for(const button of this.anchorEl.querySelectorAll('.quest-tools [aria-controls]')){
+              const open=button===el&&expand;
+              button.setAttribute('aria-expanded',String(open));
+              this.anchorEl.querySelector('#'+button.getAttribute('aria-controls')).hidden=!open;
+            }
+          } else if(action==='check-stop'||action==='cancel-stop'){
+            const check=this.anchorEl.querySelector('#stop-check');
+            const trigger=this.anchorEl.querySelector('[data-action=check-stop]');
+            const open=action==='check-stop' && check.hidden;
+            check.hidden=!open;
+            trigger.setAttribute('aria-expanded',String(open));
+            (open?check.querySelector('[data-action=cancel-stop]'):trigger).focus({preventScroll:true});
+            (open?check:trigger).scrollIntoView({block:'nearest'});
+          } else if (action === 'chapter') {
+            this.handlers.onChapter(el.dataset.op,Number(el.dataset.id));
+          } else if (action === 'toggle-card') {
             this.isOpen = !this.isOpen;
             if (!this.isOpen) this.view = 'main';
             this._renderAnchor();
@@ -1370,6 +1806,8 @@ ${ZQ.themes.css}
           } else if (action === 'view-settings') {
             this.view = 'settings';
             this._renderAnchor();
+          } else if (action === 'jewel') {
+            this.handlers.onOrnament('model',el.dataset.model);
           } else if (action === 'finish') {
             this.handlers.onOrnament('finish',el.dataset.finish);
           } else if (action === 'design') {

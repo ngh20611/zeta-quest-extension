@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>우리의 첫 아침 · Zeta Quest UI 시안</title>
+<style>
+@font-face{font-family:Pretendard;src:url("../assets/PretendardVariable.woff2") format("woff2");font-weight:100 900;font-display:swap}
+*{box-sizing:border-box}body{margin:0;background:#161519;color:#f6f2f3;font:16px/1.6 Pretendard,"Noto Sans KR",sans-serif;letter-spacing:-.025em;word-break:keep-all}
+button,select{font:inherit;color:inherit;cursor:pointer;background:#29262f;border:1px solid #ffffff14;border-radius:12px;padding:9px 14px;transition:.18s}button:hover,select:hover{background:#433644;transform:translateY(-1px)}button:active{transform:translateY(1px)}:focus-visible{outline:2px solid #fdb4ac}
+nav,header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}nav{padding:12px 4%;background:#211e25;border-bottom:1px solid #ffffff16;flex-wrap:wrap}nav b{letter-spacing:.12em;font-size:12px}small,.note{font-size:13px;color:#bab3c3}nav button,nav select{font-size:14px}
+main{max-width:1440px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:7%;padding:24px 5%}
+header{padding:6px 0 19px;border-bottom:1px solid #ffffff12}article{padding:32px 0}article p{max-width:560px;color:#bcb6bf;font-style:italic;margin:0 0 34px}
+.bubble{width:fit-content;max-width:85%;padding:13px 18px;background:#252429;border-radius:0 18px 18px;margin:8px 0 23px;white-space:pre-line}.mine{background:#6551cf;border-radius:18px 0 18px 18px;margin-left:auto}
+.pill{width:100%;border-radius:40px;background:linear-gradient(#422c36,#231e29);border-color:#76505e;font-size:14px;padding:12px 18px;display:flex;justify-content:space-between}
+em,.accent,summary{font-style:normal;color:#ffb6b7}summary{cursor:pointer}aside{min-width:0}.panel,.award{background:radial-gradient(ellipse at 100% 0,#49323c,transparent 58%),#1c1b23;border:1px solid #ffffff21;border-radius:24px;padding:22px;box-shadow:0 14px 40px #0003;margin-top:12px}
+h1,h2,h3,p{margin:0}h2{font-size:22px;margin:5px 0 14px;line-height:1.42}h3{font-size:17px;margin:8px 0}h1{font-size:31px;letter-spacing:-.06em}.steps{display:flex;gap:6px;margin:14px 0 23px}.steps span{width:33%;border-top:3px solid #504959;padding:6px 0;color:#a7a0ae;font-size:13px}.steps .done{border-color:#ffb7a9;color:#ffc7bd}
+progress{width:100%;height:8px;border:0;border-radius:6px;overflow:hidden;background:#39343e;margin:8px 0 14px}progress::-webkit-progress-bar{background:#39343e}progress::-webkit-progress-value{background:linear-gradient(90deg,#fe9fae,#ffd4a4)}
+details,footer,.line{border-top:1px solid #ffffff16;padding-top:13px;margin-top:16px}details p{margin-top:8px;font-size:14px}
+footer button{font-size:13px;padding:8px 11px}.primary{background:#ffbcad;color:#321619;font-weight:bold}.primary:hover{background:#ffdbc6}.wide{width:100%;margin-top:18px}
+blockquote{margin:12px 0 22px;border-left:2px solid #ffc6b0;padding-left:12px;color:#ead9d2}aside p{color:#d6ced8;font-size:14px}
+.award{max-width:640px;text-align:center;margin:4vh auto;background:radial-gradient(ellipse at 50% 40%,#624237,transparent 52%),#211c24;padding:30px}
+#stage{margin:auto;max-width:100%;width:min(32vh,270px);aspect-ratio:1;touch-action:none;cursor:grab}#stage>*{width:100%;height:100%;object-fit:contain}.shelf{display:flex;align-items:center;width:100%;text-align:left;gap:14px;margin:12px 0}.shelf img{width:70px}.shelf strong{display:block;font-size:17px}
+.panel,.award{animation:appear .28s ease-out}@keyframes appear{from{opacity:0;transform:translateY(5px)}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:840px){main{display:flex;flex-direction:column-reverse;gap:18px;padding:14px}aside{max-width:480px;width:100%;margin:auto}nav .row{width:100%;justify-content:center}nav select{flex:1;min-width:0}nav{gap:5px}nav small{font-size:11px}nav button{padding:8px}.panel{padding:18px}.award{margin:14px;padding:18px}article{padding:16px 0}}
+nav a{color:#dacdda;font-size:13px}nav .row{flex-wrap:wrap}
+.panel.morning{overflow:hidden;position:relative;padding:0 21px 17px;background:linear-gradient(#30232f,#19171f 58%,#191820);border-color:#ffd2c531}
+.morning .cover{position:relative;isolation:isolate;height:184px;margin:0 -21px 18px;padding:20px 21px;overflow:hidden;background:radial-gradient(ellipse at 76% 58%,#ffb37999,transparent 51%),linear-gradient(155deg,#2e243b 12%,#824755 60%,#dc9369)}
+.cover:before,.cover:after{content:'';position:absolute;inset:0;z-index:-1}
+.cover:before{background:linear-gradient(100deg,#281d30 2%,transparent 78%),linear-gradient(0deg,#1c1722 0%,#653742 30%,transparent 31%)}
+.cover:after{background:linear-gradient(0deg,#211b25,transparent 19%)}
+.cover .sky{position:absolute;z-index:-2;inset:0;width:100%;height:100%}
+.cover .eyebrow{color:#ffd8bc;font-size:12px;letter-spacing:.1em;font-weight:750}
+.cover h2{font-size:24px;letter-spacing:-.045em;margin:5px 0 2px;text-shadow:0 2px 10px #28172a66}
+.cover small{color:#f9e0db;font-weight:550}
+#porcelain{width:77%;aspect-ratio:7/4;position:absolute;bottom:-1%;right:-9%;filter:drop-shadow(2px 10px 7px #2e142e60)}
+#porcelain canvas,#porcelain img{width:100%;height:100%;display:block}
+.morning.compact .cover{height:116px;padding-top:16px;background:radial-gradient(ellipse at 90% 54%,#b861517d,transparent 65%),#2c212e}
+.compact .cover:before,.compact .sky{display:none}
+.compact #porcelain{width:54%;right:-9%;bottom:0}
+.compact[data-marks="2"] #porcelain,.compact[data-marks="3"] #porcelain{width:46%;right:-2%;bottom:10%}
+.morning h3{font-size:19px;letter-spacing:-.035em;line-height:1.42}
+.morning p{font-size:14px;color:#d1cbd5}.morning .row{font-weight:700;font-size:13px}
+.morning .row strong{font-size:18px;color:#ffcaaa}.morning progress{height:6px}
+.morning summary{font-weight:600;font-size:14px}.morning footer{margin-top:13px;padding-top:10px}
+.morning footer button{font-size:13px}.morning .memory{font-size:13px;margin-bottom:14px;color:#ffd3b8}
+@media(max-width:420px){.morning .cover{height:164px}.cover h2{font-size:21px}.morning.compact .cover{height:106px}nav select{flex:auto}}
+</style>
+<nav><b>ZETA QUEST</b><small>미리 작성된 예시 · AI 연결과 저장 없음</small><div class="row"><a href="sandbox.html">샌드박스로 돌아가기</a><button id="prev">← 이전</button><select aria-label="장면 선택" id="picker"></select><button id="next">다음 장면 →</button></div></nav>
+<div id="view"></div>
+<script>window.ZetaQuest={}</script><script src="../lib/three.min.js"></script><script src="../src/relic.js"></script>
+<script src="morning.js"></script><script>
+const layout=document.createElement('select');
+layout.setAttribute('aria-label','챕터 디자인 비교');
+for(const [id,label] of [['wide','3D 풍경형'],['compact','3D 소형'],['plain','기존 화면']])layout.add(new Option(label,id));
+document.querySelector('nav small').after(layout);
+layout.onchange=()=>show(at);
+const labels=['접힌 HUD','챕터 시작','답변 대기','AI 판정 중','소목표 달성','조건부 제안','전환점 기록','약속 이후','다른 접근','판정 보류','챕터 완결','기념품 감상','전시실','기록 다시 보기','설정'];
+const picker=document.querySelector('#picker'), view=document.querySelector('#view');
+labels.forEach((s,i)=>picker.add(new Option(String(i+1).padStart(2,'0')+'　'+s,i)));
+let at=0,relic,frame,back=7,angle=0,collapsed=null,approach='함께 첫 아침 보내기',piece='home';
+const pieces={home:'집',tsundere:'꽃 로켓',obsession:'가넷 하트',moon:'별빛 초승달',butterfly:'비취 나비'};
+const btn=(n,t,c='')=>'<button class="'+c+'" data-go="'+n+'">'+t+'</button>';
+const moments=[['2턴','혼자였던 아침','혼자 아침 먹을 때. 네 컵까지 꺼낸 적도 있어.'],['5턴','수요일 열한 시','좋아. 그럼 커피는 내가 내릴게.'],['7턴','마주 앉은 식탁','오늘은 두 개 다 쓰네.']];
+const messages=[['잘 지냈어?','오빠…! 오빠 없는 1년 반이 얼마나 길었는지 알아?'],['언제 제일 보고 싶었어?',moments[0][2]],['이젠 매일 같이 먹자.','매일은 어려워. 나 새벽 근무잖아.'],['그럼 쉬는 날엔 어때?','수요일이면 돼. 근데 늦잠도 자고 싶은데.'],['열한 시에 내가 차릴게.',moments[1][2]],['뭐 먹고 싶어?','토스트. 너무 태우지만 마.'],['수요일 아침, 식탁을 차리고 불렀다.','커피 두 잔을 들고 맞은편에 앉았다.\n\n“오늘은 두 개 다 쓰네.”']];
+const record=n=>moments.slice(0,n).map(([turn,title,quote])=>'<div class="line"><small>'+turn+'</small><h3>'+title+'</h3><blockquote>“'+quote+'”</blockquote></div>').join('');
+function show(i){
+ morningStage.stop();
+ cancelAnimationFrame(frame);at=(i+labels.length)%labels.length;picker.value=at;
+ const a=at;
+ if(a===11){
+ view.innerHTML='<section class="award"><em>우리의 첫 아침　·　7턴</em><h1>두 잔의 아침</h1><div id="stage" tabindex="0" aria-label="집 기념품. 드래그 또는 좌우 방향키로 회전"></div><h3>“오늘은 두 개 다 쓰네.”</h3><p>혼자 꺼낸 컵에서, 마주 앉은 식탁까지.</p><footer>'+btn(13,'기록 보기')+btn(12,'전시실')+btn(10,'대화로','primary')+'</footer></section>';
+ const stage=document.querySelector('#stage');
+ const choose=document.createElement('select');choose.setAttribute('aria-label','기념품 모델 비교');
+ for(const [id,label] of Object.entries(pieces))choose.add(new Option(label,id));
+ choose.value=piece;choose.onchange=()=>{piece=choose.value;show(11)};
+ stage.before(choose);
+ if(relic)relic.swap(piece,false,null);else relic=ZetaQuest.createRelic(piece,false,null,480);
+ if(!relic){stage.innerHTML='<img alt="'+pieces[piece]+'" src="../assets/'+piece+'.webp">';return}
+ stage.append(relic.canvas);
+ const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ function paint(t){relic.draw(still?0:t/1000,angle);if(!still)frame=requestAnimationFrame(paint)}
+ stage.onpointerdown=e=>stage.setPointerCapture(e.pointerId);
+ stage.onpointermove=e=>{if(stage.hasPointerCapture(e.pointerId)){angle+=e.movementX*.02;if(still)paint(0)}};
+ stage.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){angle+=e.key==='ArrowLeft'?-.2:.2;if(still)paint(0)}};
+ paint(0);return;
+ }
+ const t=a===14?back:a;
+ const turns=[1,1,1,1,2,4,5,5,5,6,7,7,7,7][t]||1;
+ const marks=turns>=7?3:turns>=5?2:turns>=2?1:0;
+ const status=t===2?'응답 중':t===3?'판정 중':t===9?'판정 보류':marks===3?'완결':turns+'턴';
+ const steps='<div class="steps">'+['발견','선택','결과'].map((s,j)=>'<span class="'+(marks>j?'done':'')+'">'+(marks>j?'✓ ':'')+s+'</span>').join('')+'</div>';
+ let html='<div class="row"><em>챕터 01</em><small>'+turns+'턴</small></div><h2>우리의 첫 아침</h2>'+steps;
+ const illustrated=layout.value!=='plain'&&![0,12,14].includes(a);
+ if(illustrated)html=`<div class="cover">
+   <svg class="sky" aria-hidden="true" viewBox="0 0 370 184" preserveAspectRatio="none">
+    <defs><linearGradient id="dawn" x2="0" y2="1"><stop stop-color="#70425e"/><stop offset=".65" stop-color="#ffab7b"/><stop offset="1" stop-color="#ffe29c"/></linearGradient></defs>
+    <path fill="url(#dawn)" d="M171 151V92a91 91 0 0 1 182 0v59Z"/>
+    <circle cx="279" cy="81" r="29" fill="#ffe5ac"/>
+    <path fill="#bb6670" d="M170 113q35-33 76-10t72-4l35-20v60H170"/>
+    <path fill="#89495d" d="M174 96l41 18 24-2 35 10 79-29v48H174"/>
+    <path fill="none" stroke="#ffd39c" stroke-width="1.4" opacity=".73" d="M163 146V90a99 99 0 0 1 198 0v55M171 140V92a91 91 0 0 1 182 0v48M226 9v116M307 10v116M173 73h178"/>
+    <path fill="#fff1cd" d="M191 49l2 7 6 2-6 2-2 7-2-7-6-2 6-2ZM325 43l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5ZM146 110l1 4 4 1-4 1-1 4-1-4-4-1 4-1Z"/>
+   </svg>
+   <div class="eyebrow">CHAPTER 01</div><h2>우리의 첫 아침</h2><small>${turns}턴 · ${['재회','혼자였던 아침','수요일의 약속','마주 앉은 식탁'][marks]}</small>
+   <div id="porcelain" role="img" aria-label="${['빈 커피잔','따뜻한 커피 한 잔','옆에 준비한 빈 잔','커피가 담긴 두 잔'][marks]}"></div>
+ </div>`;
+ if(a===14)html='<h2>표시 설정</h2><p>이 시안에서는 설정을 저장하지 않아요.</p>'+['장면 효과음','배경 음악','자동 AI 판정','동작 줄이기'].map((s,i)=>'<label class="row line">'+s+'<input type="checkbox" '+(i<3?'checked':'')+'></label>').join('')+btn(back,'돌아가기','wide');
+ else if(a===12)html='<em>이 대화의 기념품</em><h2>전시실 · 1개</h2>'+btn(11,'<img src="../assets/home.webp" alt=""><span><strong>두 잔의 아침</strong><small>우리의 첫 아침 · 7턴</small></span>','shelf')+btn(13,'기록 3개 보기','wide')+btn(10,'대화로','wide');
+ else if(a===13||a===6)html+=record(marks)+btn(a===13?11:7,a===13?'기념품으로':'대화로','primary wide');
+ else if(a===10)html+='<em>챕터 완결</em><h2>두 잔의 아침</h2><p>약속했던 첫 아침을 함께 보냈어요. 기념품은 전시실에 보관했어요.</p>'+btn(11,'기념품 보기','primary wide')+btn(12,'전시실 열기','wide');
+ else if(a===8)html+='<h3>같은 약속, 다른 접근</h3><p>약속은 그대로 두고 다음에 할 일을 고르세요.</p>'+btn(7,'함께 먹을 메뉴 정하기','wide')+btn(7,'수요일 아침으로 넘어가기','wide')+btn(7,'기존 목표 유지','wide');
+ else{
+ const pct=a===5?75:a===4?100:0;
+ const title=a===4?'기다리는 동안 그리웠던 순간 듣기':marks===2?approach:marks===1?'둘 다 편한 아침 정하기':'기다리는 동안 그리웠던 순간 듣기';
+ const reason={2:'내 말을 보냈어요. 상대의 답변을 기다려요.',3:'내 질문과 상대의 대답을 확인하고 있어요.',4:'혼자 아침을 먹던 순간이 가장 그리웠대요.',5:'수요일이 후보예요. 시간은 아직 정하지 않았어요.',7:'수요일 열한 시로 약속했어요. 아직 그날을 함께 보내기 전이에요.',9:'6턴은 기록했어요. AI 응답이 없어 진행도는 그대로예요.'}[a]||'오래 기다렸다는 말에 어떤 기억이 담겼을까요?';
+ html+='<div class="row"><em>'+(a===4?'✓ 장면 달성':a===9?'판정 보류':a===3?'AI 판정 중':a===2?'답변 대기':'지금 할 일')+'</em><strong>'+pct+'%</strong></div><h3>'+title+'</h3><progress value="'+pct+'" max="100"></progress><p>'+reason+'</p>';
+ if(a===4)html+='<details open><summary>첫 기록 · 혼자였던 아침</summary><p>“'+moments[0][2]+'”</p></details>';
+ else if(![2,3].includes(a))html+='<details><summary>힌트와 판정 기준</summary><p>'+(marks===2?'약속한 날 두 사람이 실제로 함께 식사하면 달성해요.':marks===1?'가능한 시간을 제안하고, 상대가 동의해야 해요.':'구체적인 순간을 물어보세요. 상대가 직접 기억을 들려주면 달성해요.')+'</p></details>';
+ html+='<footer>'+(marks===2?btn(6,'기록 2개'):'<small>기록 '+marks+'개</small>')+(marks===2?btn(8,'다른 접근'):'')+btn(14,'설정')+'</footer>';
+ }
+ const log=messages.slice(0,turns+(a===2||a===3?1:0)).slice(-2).map(([u,r],j)=>'<div class="bubble mine">'+u+'</div><small>윤아</small><div class="bubble">'+(a===2&&j===1?'…':r)+'</div>').join('');
+ view.innerHTML='<main><section><header><strong>윤아</strong><small>전역한 날부터</small></header><article><p>'+(turns<3?'오랜 기다림 끝에 정문 앞에서 두 사람이 다시 만났다.':turns===7?'수요일 아침, 부엌에 커피 향이 번졌다.':'둘은 오랜만에 앞으로의 일상을 이야기했다.')+'</p>'+log+'</article></section><aside>'+btn(a===0?1:0,'<em>✦　우리의 첫 아침</em><span>'+status+'　'+(a===0?'⌄':'⌃')+'</span>','pill')+(a===0?'':'<section class="panel">'+html+'</section>')+'</aside></main>';
+ if(illustrated){
+   const card=view.querySelector('.panel');
+   card.classList.add('morning',layout.value);card.dataset.marks=marks;
+   morningStage.show(card.querySelector('#porcelain'),marks);
+ }
+}
+view.onclick=e=>{
+ const b=e.target.closest('[data-go]');if(!b)return;
+ if(b.classList.contains('pill')&&at!==0){
+   if(collapsed===at){collapsed=null;show(at);return}
+   collapsed=at;view.querySelector('.panel').hidden=true;
+   b.lastElementChild.textContent=b.lastElementChild.textContent.replace('⌃','⌄');return;
+ }
+ if(+b.dataset.go===14)back=at;
+ if(at===8&&b.textContent!=='기존 목표 유지')approach=b.textContent;
+ collapsed=null;show(+b.dataset.go);
+};
+picker.onchange=()=>show(+picker.value);
+document.querySelector('#prev').onclick=()=>show(at-1);document.querySelector('#next').onclick=()=>show(at+1);
+show(1);
+</script></html>

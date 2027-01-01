@@ -27,9 +27,9 @@ ZQ.createAiCoordinator=function(engine,getAdapter){
       return desc.length<=180?desc:desc.slice(0,65)+' '+(focus?.[0]||desc.slice(-110));
     }
     let opening, pendingTurn, route=0, opened=false;
-    const auto=()=>engine.liveChat && engine.data.settings.autoAI && !getAdapter().isProfile() && !getAdapter().isCatalogue() && engine.getRoomState().story && root.chrome?.runtime?.id;
+    const auto=()=>engine.liveChat && engine.data.settings.autoAI && !engine.chapterBlocked() && !getAdapter().isProfile() && !getAdapter().isCatalogue() && engine.getRoomState().story && root.chrome?.runtime?.id;
     async function decide(room,text,current='',user=''){
-      const exclude=[...new Set([...(room.recentGoals||[]),...(room.skipped||[])])].slice(0,8);
+      const exclude=[...new Set([...(room.arc?.goals||[]).slice(-5).reverse().map(g=>g.title),...(room.recentGoals||[]),...(room.skipped||[])])].slice(0,8);
       try{
         let openingKey;
         if(!current && root.crypto?.subtle){
@@ -40,31 +40,51 @@ ZQ.createAiCoordinator=function(engine,getAdapter){
         if(room!==engine.getRoomState()||!auto())return;
         const t0=performance.now();
         const answer=await chrome.runtime.sendMessage({type:'zq-scene',text:text.slice(-900),exclude,current,openingKey,
+          sceneTheme:room.aiTheme||room.sceneScore||undefined,
+          themeConfirmed:Boolean(room.aiTheme),
+          chapterProp:ZQ.storyManager?.chapterProp(room.arc)?.key,
+          history:(room.challengeHistory||[]).slice(-5).map(({pattern,easy})=>({pattern,easy})),
+          pattern:room.challenge?.pattern,firstTurn:!room.attempts,
+          prior:ZQ.sceneContext?.read(room.sceneContext)||undefined,
           criteria:current?(room.aiCriteria||[]):[],prevProgress:current?(room.progress||0):0,stats:current?(room.aiStats||[]):[],
-          memory:(room.memory||profileBrief()).slice(0,180),user:user.slice(-160)});
+          memory:room.arc?.ref?ZQ.storyManager.brief(room.arc,room.memory):(room.memory||profileBrief()).slice(0,180),user:user.slice(-160)});
         account(current?'턴 판정':'입장',answer,Math.round(performance.now()-t0));
+        if(!current&&answer?.deferred)return {deferred:true,verdict:'next',fallbackReason:'no_candidate'};
         const norm=s=>String(s||'').replace(/[\*\s]+/g,' ').trim();
-        if((!answer?.title&&!Object.hasOwn(ZQ.sceneGoals.goals,answer?.id)&&!(current&&answer?.verdict==='stay'))||!answer.anchor||!norm(text).includes(norm(answer.anchor)))return;
+        if(!answer?.anchor||!norm(answer.anchor)||!norm(current&&answer.anchorSource==='user'?user:text).includes(norm(answer.anchor)))return;
+        if(!current&&!answer.title&&!Object.hasOwn(ZQ.sceneGoals.goals,answer.id))return;
         if(current?['hit','fail','stay','shift'].includes(answer.verdict):answer.verdict==='next')return answer;
       }catch{meter.lastError='offline';}
+    }
+    function withFallback(room,answer,text){
+      if(ZQ.sceneGoals.profileSetup(answer?.title)){
+        answer={...answer,title:'',hint:'',criteria:[],challenge:null,fallbackReason:'profile_setup'};
+      }
+      if(!answer?.fallbackReason||answer.title)return answer;
+      const exclude=[...(room.arc?.goals||[]).slice(-5).map(g=>g.title),room.aiTitle,room.turnsUsed&&!room.aiTitle?room.target:null,...(room.recentGoals||[])];
+      const local=ZQ.sceneGoals.fallback(text.slice(-900),exclude);
+      const next=local||{title:'다음 장면을 기다리는 중',hint:'',criteria:[],challenge:{source:'waiting'}};
+      return {...answer,...next,challenge:{...next.challenge,reason:answer.fallbackReason}};
     }
     function startScene(texts, force=false){
       clearTimeout(opening);
       const room=engine.getRoomState(),epoch=route;
       if(force)opened=false;
-      if(opened||!auto()||(!force&&room.turnsUsed)||room.picked||room.aiChosen||!texts.length)return;
+      if(opened||!auto()||room.arc||(!force&&room.turnsUsed)||room.picked||room.aiChosen||!texts.length)return;
       opening=setTimeout(async()=>{
-        if(!auto()||engine.pending||room!==engine.getRoomState()||(!force&&room.turnsUsed)||room.picked)return;
+        if(epoch!==route||!auto()||engine.pending||room!==engine.getRoomState()||(!force&&room.turnsUsed)||room.picked)return;
         opened=true;
         const target=room.target,answer=await decide(room,texts.slice(-8).join('\n'));
         if(epoch!==route||room!==engine.getRoomState()||room.target!==target||(!force&&room.turnsUsed)||engine.pending||room.picked||!auto())return;
-        if(!answer||!engine.applySuggestion(answer)){room.aiChosen=false;engine.emit('context_changed');}
+        if(!answer||!engine.applySuggestion(withFallback(room,answer,texts.slice(-8).join('\n')))){room.aiChosen=false;engine.emit('context_changed');}
       },force?10:120);
     }
     async function judge({aiText,userText}){
+      if(engine.chapterBlocked())return;
       const room=engine.getRoomState(),epoch=route,target=room.target,aiTitle=room.aiTitle||'';
-      const current=aiTitle || ZQ.sceneGoals.goals[target]?.title || target || '';
-      if(!auto()||!current)return engine.processTurn({aiText,userText});
+      const waiting=room.challenge?.source==='waiting';
+      const current=waiting?'':aiTitle || ZQ.sceneGoals.goals[target]?.title || target || '';
+      if(!auto()||(!current&&!waiting))return engine.processTurn({aiText,userText});
       const finish=answer=>{
         if(pendingTurn!==finish)return;
         pendingTurn=null;
@@ -74,9 +94,18 @@ ZQ.createAiCoordinator=function(engine,getAdapter){
         engine.processTurn({aiText,userText,ai});
       };
       pendingTurn=finish;
-      finish(await decide(room,aiText,current,userText));
+      if(engine.pending?.room===room){
+        engine.pending.judging=true;
+        engine.emit('judging');
+      }
+      const answer=await decide(room,aiText,current,userText);
+      const next=withFallback(room,answer,aiText);
+      finish(waiting&&next?{...next,verdict:'shift',reason:'새로운 장면을 확인했어요.'}:next);
     }
 
-return {meter,account,startScene,judge,cancel:()=>pendingTurn?.(),changeRoom:()=>{pendingTurn?.();clearTimeout(opening);route++;opened=false;}};
+    function invalidate(){
+      pendingTurn=null;clearTimeout(opening);route++;opened=false;
+    }
+    return {meter,account,startScene,judge,cancel:()=>pendingTurn?.(),changeRoom:invalidate,invalidate};
 };
 })(typeof window!=='undefined'?window:globalThis);

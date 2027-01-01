@@ -14,3 +14,22 @@ for(const kind of ['opening','turn','manual','all']){
    estimatedUSD:sum('usd').toFixed(6),estimatedKRW:sum('krw').toFixed(2)});
 }
 console.table(report);
+// Per-stage averages use only calls with measured token usage.
+const stages=rows.flatMap(row=>(row.stages||[]).map(stage=>({
+  ...stage,phase:stage.mode==='evaluator'?'turn':row.kind==='turn'?'next':row.kind,
+  version:stage.ids[0]
+})));
+const groups=new Map();
+for(const item of stages){
+  const id=item.version+'/'+item.phase;
+  if(!groups.has(id))groups.set(id,[]);
+  groups.get(id).push(item);
+}
+if(groups.size)console.table([...groups].map(([route,group])=>{
+  const mean=key=>{
+    const values=group.map(entry=>entry[key]).filter(Number.isFinite);
+    return values.length?Math.round(values.reduce((sum,n)=>sum+n,0)/values.length):'—';
+  };
+  return {route,calls:group.length,measured:group.filter(row=>Number.isFinite(row.input)).length,
+    avgInstructions:mean('chars'),avgInput:mean('input'),avgOutput:mean('output'),avgMs:mean('ms')};
+}));

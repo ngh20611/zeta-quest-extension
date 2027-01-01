@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Zeta Quest — 인터랙티브 로컬 데모 샌드박스</title>
   <style>
+@font-face{font-family:Pretendard;src:url("../assets/PretendardVariable.woff2") format("woff2");font-weight:100 900;font-display:swap}
     * { box-sizing: border-box; }
     body {
       margin: 0;
@@ -183,6 +184,8 @@
     <button class="scenario-btn" id="ending-preview">성공 연출</button>
     <button class="scenario-btn" id="failure-preview">실패 연출</button>
     <button class="scenario-btn" id="collection-preview">트로피 · 포토카드</button>
+    <a class="scenario-btn" href="letter.html">마지막 열차 · 챕터 선택 체험</a>
+    <a class="scenario-btn" href="chapter.html">새 챕터 보상 미리보기 ↗</a>
     <button class="scenario-btn active" data-scenario="tsundere">♥ 혐관·츤데레 (소꿉친구)</button>
     <button class="scenario-btn" data-scenario="obsession">❖ 집착·피폐·질투 (냉혈 CEO)</button>
     <button class="scenario-btn" data-scenario="ropan">♛ 로판·빙의·생존 (북부 대공)</button>
@@ -212,6 +215,8 @@
   <script src="../src/sound-stage.js"></script>
   <script src="../src/scene-goals.js"></script>
   <script src="../src/rewards.js"></script>
+  <script src="../src/scene-context.js"></script>
+  <script src="../src/story-manager.js"></script>
   <script src="../src/quest-engine.js"></script>
   <script src="../src/dom-adapter.js"></script>
   <script src="../lib/three.min.js"></script>

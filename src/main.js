@@ -38,6 +38,14 @@
       onDesign: id => engine.setDesign(id),
       onProfile:()=>adapter.isProfile(),
       onShelf:()=>displayShelf(engine.roomId),
+      onChapter:(op,id)=>{
+        if(op==='watch'){
+          const card=engine.data.shelves[engine.roomId]?.find(x=>x.chapterId===id);
+          if(card)studio.openStudio({...card,archive:true},{playCutscene:true,outcome:'cleared'});
+          return;
+        }
+        if(engine.chapterAction(op,id))coordinator.invalidate();
+      },
       getMeter:()=>meter,
       getEndingLabel:()=>sound.cues?.[0],
       onToggleAI:()=>{engine.updateSettings({autoAI:!engine.data.settings.autoAI});if(!engine.data.settings.autoAI)coordinator.cancel();else startScene(adapter.getRecentTexts(8),true);},
@@ -59,6 +67,7 @@
           if(!active()||room!==engine.getRoomState()||turn!==room.turnsUsed||engine.pending)return '대화가 바뀌었어요. 최신 장면을 다시 확인해 주세요.';
           if(result?.error)return ({limit:'호출 한도에 도달했어요. 잠시 뒤 다시 시도하세요.',config:'키와 모델 설정을 확인해 주세요.',service:'응답을 확인하지 못했어요. 로컬 추천을 유지해요.'})[result.error]||'PC에서 node scripts/gemini.cjs 를 실행해 주세요.';
 
+          if(result?.deferred)return '지금 장면에는 충분한 단서가 없어요. 대화를 조금 더 이어가세요.';
           if(!engine.applySuggestion(result))return '이미 확인한 장면이거나 사용할 수 없는 목표예요.';
         }catch{return '연결 서버와 확장 프로그램을 확인해 주세요.';}
       },
@@ -102,8 +111,14 @@
 
     let roomEnteredAt=performance.now(), roomReadyRecorded=false, turnSentAt=null;
     const adapter = new ZQ.DomAdapter({
-      onUserTurn:text=>{turnSentAt=performance.now();coordinator.cancel();engine.previewTurn(text);},
-      onAiTurn:judge,
+      onUserTurn:text=>{
+        if(engine.chapterBlocked())return;
+        turnSentAt=performance.now();coordinator.cancel();engine.previewTurn(text);
+      },
+      onAiTurn:turn=>{
+        if(engine.getRoomState().arc&&!engine.pending)return;
+        return judge(turn);
+      },
       onContext:(texts,description)=>{engine.refreshContext(texts,description);startScene(texts);},
       onRoomChange: (roomId, recentTexts, description) => {
         const last=engine.roomId;
@@ -202,6 +217,10 @@
       }
 
       ui.render(snapshot, eventType);
+      if (eventType==='story_turn' && detail.hit && snapshot.room.arc?.status==='active') {
+        if(snapshot.room.goalUpdate?.result==='solved')sound.playSignal('trust');
+        else ui.showGoalComplete(detail.earned);
+      }
       if (detail?.change && eventType!=='quest_failed') ui.showChange(snapshot, detail.change, false);
     });
 

@@ -43,7 +43,7 @@
     function select(i){
       const card=cards[i],{id,palette}=card.ornament;
       index=i;angle=0;
-      get('article small').textContent='NO. '+String(cards.length-i).padStart(2,'0')+'　·　'+ZQ.ornaments[id];
+      get('article small').textContent='NO. '+String(cards.length-i).padStart(2,'0')+'　·　'+(ZQ.chapterModels?.[id] || ZQ.ornaments[id]);
       get('h3').textContent=card.quest.title;
       [...nav.children].forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
       cancelAnimationFrame(frame);

@@ -11,12 +11,14 @@
 
   const TARGET_ORIGIN = 'https://zeta-ai.io';
   const DEBOUNCE_MS = 1000;
-  const EDITOR_SELECTOR = 'textarea,[contenteditable="true"],[role="textbox"]';
+  const EDITOR_SELECTOR = 'textarea,[contenteditable="true"],[contenteditable="plaintext-only"],[role="textbox"],input[type="text"]';
+  const compact = text => text.replace(/[\s*\u200b]/g, '');
 
   let draft = null;
   let lastTyped = '';
   let awaitingReply = false;
   let seenUsers = new WeakSet();
+  const groupedTurns = new WeakMap();
   let initialized = false;
   let pendingNode = null;
   let lastUserText = '';
@@ -95,13 +97,34 @@
       (n) => n.nodeType === 1 && !n.matches('header, nav, footer, form, button') && n.getClientRects().length
     );
 
+    // A virtual list item can contain both the submitted bubble and the reply.
+    // Split only along the path to an exact rendered match for the submission.
+    function splitTurn(node) {
+      if (!expected || node.matches('[data-message-role="assistant"],[data-role="assistant"]')) return [node];
+      const key = compact(expected);
+      const body = compact(node.textContent);
+      if (!key || body === key || !body.includes(key)) return [node];
+      const children = Array.from(node.children);
+      const part = children.find(child => compact(child.textContent).includes(key));
+      if (!part) return [node];
+      const parts = splitTurn(part);
+      if (!parts.some(el => compact(extractText(el)) === key)) return [node];
+      return children.flatMap(child => child === part ? parts : [child]);
+    }
     const rows = [];
-    for (const node of items.slice(-100)) {
+    const bubbles = items.slice(-100).flatMap(item => {
+      const parts = splitTurn(item);
+      if (parts.length > 1) groupedTurns.set(item, parts);
+      const saved = groupedTurns.get(item);
+      return saved?.every(part => item.contains(part)) ? saved : parts;
+    });
+    for (const node of bubbles) {
       const text = extractText(node);
       if (!text || /^(답변은 모두 AI가 생성한 내용이에요[.]?|첫 장면 없이 시작|Regenerate answers|복사|다시 생성|수정|삭제|더보기|\d+:\d+)$/.test(text)) {
         continue;
       }
-      const match = expected && !pendingNode?.isConnected && text.replace(/\s/g, '') === expected.replace(/\s/g, '');
+      const match = expected && !pendingNode?.isConnected && compact(text) === compact(expected) &&
+        !node.matches('[data-message-role="assistant"],[data-role="assistant"]');
       const role = match || node === pendingNode || seenUsers.has(node) ? 'user' : classifyRole(node, logRect);
       rows.push({ node, role, text: match ? expected : text });
     }
@@ -145,8 +168,12 @@
     const target = event.target;
     if (!target?.closest) return;
     const btn = target.closest('button,[role="button"]');
-    if (event.type === 'click' && (!btn || !/send|전송|보내기/i.test((btn.getAttribute('aria-label') || '') + ' ' + (btn.textContent || '')))) return;
     const field = target.closest(EDITOR_SELECTOR) || document.querySelector(EDITOR_SELECTOR);
+    if (event.type === 'click') {
+      if (!btn || btn.closest('[role="log"],[role="dialog"],nav,header')) return;
+      const label = (btn.getAttribute('aria-label') || btn.textContent || '').trim();
+      if (!/send|전송|보내기/i.test(label) && (label || !field || !lastTyped)) return;
+    }
     const liveVal = field ? (field.value ?? field.innerText ?? '').replace(/\s+/g, ' ').trim() : '';
     const value = liveVal || lastTyped;
     if (!value || value.length > 12000) return;
@@ -161,7 +188,7 @@
     const end = rows.at(-1);
     if (!end) return;
 
-    if (!initialized) {
+    if (!initialized && !draft) {
       syncContext(rows);
       baseline(rows);
       return;
@@ -172,7 +199,8 @@
         draft &&
         user.text === draft.text &&
         (!seenUsers.has(user.node) || rows.filter((b) => b.text === user.text).length > draft.count);
-      const isNewUser = !seenUsers.has(user.node);
+      const isNewUser = !seenUsers.has(user.node) && lastNode?.isConnected &&
+        (lastNode.compareDocumentPosition(user.node) & 4);
       if (sent || isNewUser) {
         seenUsers.add(user.node);
         awaitingReply = true;

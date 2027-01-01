@@ -294,6 +294,12 @@ async function check() {
     }
   }
   assert.equal(ornaments.size,13);
+  for(const id of ['tsundere','obsession','moon','butterfly']){
+    scene.setOrnament('model',id);
+    assert.equal(scene.getSnapshot().ornament.id,id);
+    for(const suffix of ['.webp','.mp4','-fail.mp4'])assert.ok(fs.statSync('assets/'+id+suffix).size>1024);
+  }
+  scene.setOrnament('model','auto');
   scene.selectQuest('friends');
   scene.setOrnament('model','ring');
   scene.setOrnament('finish','frost');
