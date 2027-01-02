@@ -213,7 +213,11 @@
     }
 
     _rememberSend(event){
-      if(this.isCatalogue() || this.isProfile() || this._checkRoute())return;
+      if(this.isCatalogue() || this.isProfile()){
+        if(event.type==='click')setTimeout(()=>this._checkRoute(),40);
+        return;
+      }
+      if(this._checkRoute())return;
       const editor='textarea,[contenteditable="true"],[role="textbox"],input[type="text"]';
       if(event.type==='keydown' && (event.key!=='Enter'||event.isComposing||event.shiftKey||event.repeat))return;
       const target=event.target;
@@ -280,6 +284,8 @@
       this._syncContext();
       this.capture=e=>this._rememberSend(e);
       for(const type of ['keydown','click','submit']) document.addEventListener(type,this.capture,true);
+      this.onPopState=()=>this._checkRoute();
+      root.addEventListener('popstate',this.onPopState);
       this.onFrameMessage = (event) => {
         if (event.origin !== 'https://frame.pingpong.ai' || event.data?.source !== 'zeta-quest-frame') return;
         if (this.isCatalogue() || this.isProfile()) return;
@@ -315,6 +321,7 @@
 
     stop() {
       for(const type of ['keydown','click','submit'])document.removeEventListener(type,this.capture,true);
+      if (this.onPopState) root.removeEventListener('popstate', this.onPopState);
       if (this.onFrameMessage) root.removeEventListener('message', this.onFrameMessage);
       if (this.observer) this.observer.disconnect();
       if (this.debounceTimer) clearTimeout(this.debounceTimer);

@@ -16,9 +16,9 @@ function schema(evaluate){
   const properties=evaluate?{...fields,...proof}:{...fields,requirement:choice(['personal','world','reply','agreement'])};
   return {type:'OBJECT',properties,required:Object.keys(properties)};
 }
-const norm=s=>typeof s==='string'?s.replace(/[\s*]+/g,''):'';
+const norm=s=>typeof s==='string'?s.replace(/…/g,'...').replace(/[\s*"'“”‘’]+/g,''):'';
 function quoted(text,s){
-  return norm(s).length>=2&&s.length<=60&&norm(text).includes(norm(s));
+  return norm(s).length>=2&&s.length<=80&&norm(text).includes(norm(s));
 }
 function inspect(raw,input,prior){
   const claim=read(raw);
@@ -69,21 +69,27 @@ function assessOutcome(out,input,context){
   const raw=out.context||{};
   const visible=(text,q)=>quoted(text,q)&&!/(?:속으로|마음속|생각했다|상상했다|라고 회상|꿈속)/.test(q);
   const focus=['candidate','moved'].includes(out.focus)&&visible(input.text,out.focusQuote)?out.focus:'same';
-  const self=out.basis==='self'&&visible(input.user,raw.action);
-  const observed=out.basis==='observed'&&['speech','visible'].includes(raw.channel)&&
-    visible(input.text,raw.reaction);
+  const actionQuote=raw.action||(out.basis==='self'?out.anchor:'')||'';
+  const reactionQuote=raw.reaction||out.anchor||'';
+  const hasSelf=visible(input.user,actionQuote);
+  const hasObserved=['speech','visible'].includes(raw.channel)&&visible(input.text,reactionQuote);
+  const requirement=context.requirement;
+  const self=(out.basis==='self'||requirement==='personal')&&hasSelf;
+  const observed=(out.basis==='observed'||requirement==='personal')&&hasObserved;
   const prior=Math.max(0,Math.min(95,Number(input.prevProgress)||0));
   const verified=self||observed;
-  const requirement=context.requirement;
   const supported=requirement==='personal'?verified:
     requirement==='reply'?observed&&raw.speaker==='partner'&&raw.channel==='speech':
     requirement==='agreement'?observed&&raw.speaker==='partner':observed||(!requirement&&self);
   const solved=supported&&out.verdict==='hit'&&raw.level==='full';
+  const partialHit=supported&&out.verdict==='hit'&&raw.level==='partial';
   const failed=observed&&out.verdict==='fail'&&
     (!['agreement','reply'].includes(requirement)||raw.speaker==='partner');
-  const uncertain=!solved&&!failed&&(out.verdict!=='stay'||(!verified&&out.basis!=='none'));
-  const advanced=verified&&!uncertain&&raw.level==='partial';
-  const progress=solved?100:failed?0:advanced?Math.max(prior,Number(out.progress)>=75?75:50):prior;
+  const stayed=out.verdict==='stay'||(out.verdict==='shift'&&focus==='moved');
+  const noProgress=stayed&&raw.level==='none';
+  const uncertain=!solved&&!failed&&!partialHit&&(!stayed||(!verified&&out.basis!=='none'&&!noProgress));
+  const advanced=verified&&!uncertain&&(raw.level==='partial'||partialHit);
+  const progress=solved?100:failed?0:advanced?Math.max(prior,partialHit||Number(out.progress)>=75?75:50):prior;
   const result=solved?'solved':failed?'impossible':uncertain?'unknown':progress?'progress':'open';
   const verdict=solved?'hit':failed?'fail':focus==='moved'?'shift':'stay';
   const review={context:{...context,pendingTopic:focus==='candidate'},focus,result,progress,verdict};
@@ -92,7 +98,15 @@ function assessOutcome(out,input,context){
     review.stats=[];review.music='keep';
     if(!verified&&out.basis!=='none')review.event=null;
   }
-  if(uncertain)Object.assign(review,{stats:[],event:null,music:'keep',reason:'이번 행동의 결과를 확인하지 못했어요.'});
+  if(uncertain){
+    const why=!['speech','visible'].includes(raw.channel)&&out.basis==='observed'?'channel':
+      !verified?'quote':
+      ['reply','agreement'].includes(requirement)&&raw.speaker!=='partner'?'speaker':
+      requirement==='reply'&&raw.channel!=='speech'?'channel':
+      !supported?'basis':
+      out.verdict==='hit'&&raw.level!=='full'?'level':'verdict';
+    Object.assign(review,{stats:[],event:null,music:'keep',evidenceReason:why,reason:'이번 행동의 결과를 확인하지 못했어요.'});
+  }
   if(focus==='moved'&&!solved&&!failed){
     review.reason=uncertain?'이전 결과는 미확인 · 새 장면으로 이어져요.':('“'+out.focusQuote.slice(0,40)+'”');
   }

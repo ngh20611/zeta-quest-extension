@@ -15,7 +15,7 @@ const {pathToFileURL}=require('node:url');
   const state=()=>page.evaluate(()=>JSON.stringify(ZetaQuest.runtime.engine.data.shelves));
   const before=await state();
   assert.equal(await gallery.locator('nav button').count(),6);
-  assert.equal(await page.evaluate(()=>ZetaQuest.runtime.engine.getSnapshot().settings.autoAI),false);
+  assert.equal(await page.evaluate(()=>ZetaQuest.runtime.engine.getSnapshot().settings.autoAI),true);
   await page.waitForTimeout(800);
   await gallery.locator('dialog').screenshot({path:'docs/screens/collection-demo.png'});
   for(const index of [1,4,0]){

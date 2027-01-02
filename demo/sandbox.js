@@ -105,7 +105,120 @@ const guarded = {
   ]
 };
 const mode = document.getElementById('stream-mode');
+const chapterBtn = document.getElementById('chapter-live-demo');
 let epilogue = 0;
+let chapterDemo = false;
+let chapterStep = 0;
+
+// Pre-scripted full chapter walkthrough (runs locally on the real QuestEngine + StoryManager + SoundStage, zero API calls).
+const CHAPTER_SCRIPT = {
+  opening: '*레이첼이 통화를 마치고 전화기를 공손히 돌려주며 한 발 옆으로 물러선다.* "확인되었습니다. 안으로 안내해 드리겠습니다. 아가씨께서 기다리고 계십니다."',
+  initial: {
+    theme: 'romance',
+    title: '하원에게 직접 연락하기',
+    hint: '식당 안으로 들어가 하원에게 먼저 인사를 건네 보세요.',
+    criteria: ['하원을 직접 만나 인사를 나눈다', '하원의 직접적인 반응을 확인한다'],
+    challenge: { level: '도전', pattern: '선택', stalled: 0, extra: '레이첼의 안내를 받아 안쪽 테이블로 다가가 보세요.' },
+    stats: [{ label: '경계심', value: 85 }, { label: '그리움', value: 80 }],
+    reason: '예시 챕터 체험 중 · 실시간 AI 호출 없이 미리 작성된 판정으로 전 과정을 체험해요.'
+  },
+  turns: [
+    {
+      user: '네. 하원을 직접 만난다.',
+      ai: '*식당 안쪽으로 들어서자 푸른 머리카락의 소녀가 자리에서 벌떡 일어나 몇 걸음 달려온다.* "Guest...!! 진짜 너 맞아? 진짜 진짜 너야?" *뒤쪽에서 레이첼이 허리춤 근처에 손을 스치며 조용히 시선을 고정한다.*',
+      eval: {
+        id: 'ai', verdict: 'stay', result: 'progress', progress: 50, music: 'tense',
+        anchor: '진짜 너 맞아?', memory: '#1 식당 재회',
+        stats: [{ label: '경계심', value: 85 }, { label: '그리움', value: 90 }],
+        reason: '하원을 마주했지만 레이첼이 뒤에서 경계하고 있어요.',
+        event: { type: 'discover', ref: 0, label: '식당 안쪽의 소꿉친구', quote: '진짜 너 맞아? 진짜 진짜 너야?', action: '네. 하원을 직접 만난다.', prop: 'thread' }
+      }
+    },
+    {
+      user: '하원아 잘 지냈어? 그동안 미안했어.',
+      ai: '*하원이 눈가를 붉히며 손을 덥석 잡는다.* "야야야, 나 진짜 너무 보고 싶었거든?! 그때 갑자기 연락 끊기고 나서 얼마나 속상했는지 몰라... 앉아앉아! 할 얘기 엄청 많아!"',
+      eval: {
+        id: 'ai', verdict: 'hit', result: 'solved', progress: 100, music: 'warm',
+        anchor: '앉아앉아! 할 얘기 엄청 많아!', memory: '#2 하원과 재회',
+        stats: [{ label: '경계심', value: 50 }, { label: '그리움', value: 95 }],
+        reason: '하원을 직접 만나 안부를 나눴어요.',
+        title: '레이첼의 경계를 풀고 단둘이 대화하기',
+        hint: '단순히 자리를 비켜 달라고 요구하면 경계가 강해집니다. 하원과의 오래된 신뢰를 먼저 보여 주세요.',
+        criteria: ['레이첼의 동의를 얻어 둘만의 대화 시간을 확보한다', '레이첼이 자리를 비켜 주는 반응을 확인한다'],
+        theme: 'romance',
+        challenge: { level: '심화', pattern: '전략', stalled: 2, extra: '레이첼은 하원의 안전을 최우선으로 봅니다. 하원이 직접 안심하며 잠시 물러나 달라고 요청하게 이끌어 보세요.' },
+        event: { type: 'choose', ref: 1, label: '하원과의 재회 약속', quote: '앉아앉아! 할 얘기 엄청 많아!', action: '하원아 잘 지냈어? 그동안 미안했어.', prop: 'thread' }
+      }
+    },
+    {
+      user: '레이첼 씨, 하원이가 어릴 때 좋아하던 딸기 케이크 사 왔어요. 안전한 자리니 잠깐만 편하게 얘기할게요.',
+      ai: '*하원이 환하게 웃으며 레이첼을 돌아본다.* "레이첼, 내 오랜 친구니까 괜찮아. 문 앞 테이블에서 잠깐만 기다려 줄래?" *레이첼이 잠시 살피다 고개를 숙인다.* "알겠습니다, 아가씨."',
+      eval: {
+        id: 'ai', verdict: 'hit', result: 'solved', progress: 100, music: 'release',
+        anchor: '알겠습니다, 아가씨.', memory: '#2 단둘만의 시간 확보',
+        stats: [{ label: '경계심', value: 25 }, { label: '그리움', value: 98 }],
+        reason: '레이첼의 동의를 얻어 단둘이 대화할 수 있게 됐어요.',
+        title: '끊겼던 인연의 오해 풀기',
+        hint: '그동안 연락하지 못했던 사정과 앞으로의 약속을 진심으로 전해 보세요.',
+        criteria: ['연락이 끊겼던 이유를 솔직히 전한다', '하원이 다시 약속을 받아들이는 반응을 확인한다'],
+        theme: 'romance',
+        challenge: { level: '도전', pattern: '관계', stalled: 0, extra: '다시는 말없이 사라지지 않겠다는 약속을 건네 보세요.' }
+      }
+    },
+    {
+      user: '그때 집안 사정 때문에 급하게 떠나느라 연락을 못 했어. 이제는 절대 안 사라질게.',
+      ai: '*하원이 조용히 고개를 끄덕이며 새끼손가락을 내민다.* "다행이다... 이번엔 진짜 약속 지키는 거다? 다시는 말없이 사라지지 마."',
+      eval: {
+        id: 'ai', verdict: 'hit', result: 'solved', progress: 100, music: 'warm',
+        anchor: '이번엔 진짜 약속 지키는 거다?', memory: '#3 다시 묶인 인연',
+        stats: [{ label: '경계심', value: 15 }, { label: '그리움', value: 100 }],
+        reason: '오해를 풀고 다시는 떠나지 않기로 약속했어요.',
+        event: { type: 'resolve', ref: 2, label: '다시 묶인 소꿉친구 인연', quote: '이번엔 진짜 약속 지키는 거다?', action: '이제는 절대 안 사라질게.', prop: 'thread' }
+      }
+    }
+  ]
+};
+
+function startChapterDemo() {
+  const { engine, ui } = ZetaQuest.runtime;
+  clearTimeout(timer);
+  busy = auto = false;
+  chapterDemo = true;
+  chapterStep = 0;
+  epilogue = 0;
+  const room = engine.getRoomState();
+  const init = CHAPTER_SCRIPT.initial;
+  Object.assign(room, {
+    story: 'answer',
+    status: 'active',
+    aiChosen: true,
+    aiTheme: init.theme,
+    aiTitle: init.title,
+    aiHint: init.hint,
+    aiCriteria: init.criteria,
+    aiStats: init.stats,
+    aiReason: init.reason,
+    challenge: { ...init.challenge },
+    progress: 0,
+    turnsUsed: 0,
+    attempts: 0,
+    completed: 0,
+    goalUpdate: null,
+    fromIntro: false,
+    picked: false,
+    arc: { id: 1, title: '오래된 재회', status: 'active', ref: 0, marks: [], goals: [] }
+  });
+  ui.isOpen = true;
+  ui.view = 'main';
+  chatEl.replaceChildren();
+  appendMessage('ai', CHAPTER_SCRIPT.opening);
+  document.querySelectorAll('[data-scenario]').forEach(btn => btn.classList.remove('active'));
+  chapterBtn?.classList.add('active');
+  document.getElementById('more-stories').value = '';
+  ZetaQuest.runtime.adapter._baselineExistingMessages();
+  engine.emit('context_changed');
+  controls();
+}
 function scriptFor({quest,room}) {
   const id=quest.id;
   const root=id.split('-')[0];
@@ -121,6 +234,20 @@ let timer, busy = false, auto = false;
 function controls() {
   const snapshot=ZetaQuest.runtime.engine.getSnapshot();
   const {room,nextQuest,settings,quest}=snapshot;
+  if (chapterDemo) {
+    const done = chapterStep >= CHAPTER_SCRIPT.turns.length || room.arc?.status === 'cleared';
+    document.getElementById('music-toggle').textContent = settings.bgmEnabled ? '♫ 음악 ON' : '♫ 음악 OFF';
+    const note = document.getElementById('chapter-note');
+    note.textContent = done
+      ? '챕터 완결 · 오른쪽 패널에서 3D 소품 기념품과 이야기책을 확인해 보세요 (예시 체험)'
+      : '챕터 풀코스 (' + chapterStep + ' / ' + CHAPTER_SCRIPT.turns.length + '턴) · ' + quest.title + ' (API 없는 예시 체험)';
+    mode.disabled = true;
+    inputEl.disabled = done;
+    formEl.querySelector('[type=submit]').disabled = busy || done;
+    streamBtn.disabled = busy && !auto;
+    streamBtn.textContent = auto ? '이번 턴 후 멈춤' : busy ? '응답 판정 중…' : done ? '처음부터 다시' : '⚡ 다음 장면 재생';
+    return;
+  }
   const {branch,ending,turns}=scriptFor(snapshot);
   mode.querySelector('[value=guarded]').disabled=!branch.length;
   if(!branch.length && mode.value==='guarded')mode.value='challenge';
@@ -142,6 +269,8 @@ function controls() {
 function resetChat(snapshot) {
   clearTimeout(timer);
   busy = auto = false;
+  chapterDemo = false;
+  chapterBtn?.classList.remove('active');
   currentScenario = scriptFor(snapshot).root;
   epilogue = 0;
   controls();
@@ -155,6 +284,35 @@ function resetChat(snapshot) {
 function triggerNextSample(userText = '') {
   const {engine} = ZetaQuest.runtime;
   if (busy) return;
+  if (chapterDemo) {
+    const step = CHAPTER_SCRIPT.turns[chapterStep];
+    if (!step) return startChapterDemo();
+    const userLine = userText || step.user;
+    busy = true;
+    auto = !userText;
+    controls();
+    appendMessage('user', userLine);
+    ZetaQuest.runtime.adapter._baselineExistingMessages();
+    engine.previewTurn(userLine);
+    timer = setTimeout(() => streamAiReply(step.ai, () => {
+      chapterStep++;
+      ZetaQuest.runtime.adapter._baselineExistingMessages();
+      engine.processTurn({ userText: userLine, aiText: step.ai, ai: step.eval });
+      const moreLeft = auto && chapterStep < CHAPTER_SCRIPT.turns.length && engine.getRoomState().arc?.status === 'active';
+      busy = auto = false;
+      controls();
+      if (moreLeft) {
+        auto = busy = true;
+        controls();
+        timer = setTimeout(() => {
+          busy = false;
+          if (auto) triggerNextSample();
+          else controls();
+        }, 2100);
+      }
+    }), 260);
+    return;
+  }
   const state = engine.getSnapshot();
   if (state.room.status !== 'active') {
     if (state.nextQuest) {
@@ -204,7 +362,8 @@ document.addEventListener('zeta-quest-ready', () => {
   ui.handlers.onNext = () => { if (!busy) startNext(); };
   ui.handlers.onDemoTurn = () => { if (!busy) { mode.value='single'; triggerNextSample(); } };
   engine.subscribe((snapshot,event) => {
-    if (event === 'quest_changed' || event === 'room_changed' || (event==='context_changed' && currentScenario!==scriptFor(snapshot).root)) return resetChat(snapshot);
+    if (chapterDemo && event === 'context_changed') { controls(); return; }
+    if (event === 'quest_changed' || event === 'room_changed' || (!chapterDemo && event==='context_changed' && currentScenario!==scriptFor(snapshot).root)) return resetChat(snapshot);
     if (event === 'chapter_started' || event === 'quest_extended') {
       clearTimeout(timer);
       busy = auto = false;
@@ -232,7 +391,8 @@ document.addEventListener('zeta-quest-ready', () => {
     }
   });
   document.querySelectorAll('[data-scenario]').forEach(btn =>
-    btn.addEventListener('click', () => engine.selectQuest(btn.dataset.scenario)));
+    btn.addEventListener('click', () => { chapterDemo = false; engine.selectQuest(btn.dataset.scenario); }));
+  chapterBtn?.addEventListener('click', startChapterDemo);
   formEl.addEventListener('submit', e => {
     e.preventDefault();
     if (busy || !inputEl.value.trim()) return;

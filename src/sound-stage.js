@@ -43,8 +43,9 @@
       this.bgmNodes = null;
       this.retiring = new Set();
       const unlock = () => {
+        const ctx = this._ensureContext();
+        if (ctx?.state === 'suspended') ctx.resume().catch(() => {});
         if (!this.bgmEnabled) return;
-        if (this.ctx?.state === 'suspended') this.ctx.resume().catch(() => {});
         if (!this.ending && this.track?.paused && !this.track.error) this.track.play().catch(() => {});
       };
       for (const event of ['pointerdown','pointerup','keydown','click','touchend']) root.addEventListener(event,unlock,true);
@@ -312,13 +313,13 @@
       this._shape(track);
     }
 
-    _fade(track, target) {
+    _fade(track, target, duration = 650) {
       clearInterval(track.fade);
       if(!target)this.retiring.add(track);
       const start = track.volume;
       const startTime = performance.now();
       track.fade = setInterval(() => {
-        const t = Math.min(1, (performance.now() - startTime) / 650);
+        const t = Math.min(1, (performance.now() - startTime) / duration);
         track.volume = start + (target - start) * t;
         if (t >= 1) {
           clearInterval(track.fade);
@@ -484,10 +485,12 @@
     }
 
     _startBgm(mood) {
+      const hadTrack = Boolean(this.track);
       this._stopBgm(true);
       if (this.score) {
         const path = 'assets/' + this.score + '.mp3';
         const track = new Audio();
+        track.preload = 'auto';
         this.track = track;
         if (location.protocol !== 'file:') {
           track.crossOrigin = 'anonymous';
@@ -496,7 +499,9 @@
         track.src = root.chrome?.runtime?.getURL?.(path) || '../' + path;
         track.loop = true;
         track.volume = 0;
-        const play = () => track.play().catch(error => {
+        const play = () => track.play().then(() => {
+          if (this.ctx?.state === 'suspended') this.ctx.resume().catch(() => {});
+        }).catch(error => {
           if (this.track !== track) return;
           if (error.name !== 'NotAllowedError' && error.name !== 'AbortError') {
             this._fade(track, 0);
@@ -506,7 +511,7 @@
         });
         if(!this.ending)play();
         this._arrange(track,this.score);
-        if(!this.ending)this._fade(track, this.level);
+        if(!this.ending)this._fade(track, this.level, hadTrack ? 650 : 260);
         return;
       }
       this._startPad(mood);

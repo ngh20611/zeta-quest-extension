@@ -156,7 +156,8 @@
       }
       sound.setSfxEnabled(snapshot.settings.sfxEnabled);
       sound.setScene(snapshot);
-      sound.setBgmEnabled(snapshot.settings.bgmEnabled);
+      const waitingProfile = adapter.isProfile() && !snapshot.room.fromIntro && !snapshot.room.sceneScore;
+      sound.setBgmEnabled(!waitingProfile && snapshot.settings.bgmEnabled);
 
       if(eventType==='story_turn' && detail.outcome){
         const room=engine.getRoomState();
@@ -230,7 +231,8 @@
     );
     sound.setSfxEnabled(initialSnapshot.settings.sfxEnabled);
     sound.setScene(initialSnapshot);
-    sound.setBgmEnabled(!adapter.isCatalogue() && initialSnapshot.settings.bgmEnabled);
+    const waitingInitialProfile = adapter.isProfile() && !initialSnapshot.room.fromIntro && !initialSnapshot.room.sceneScore;
+    sound.setBgmEnabled(!adapter.isCatalogue() && !waitingInitialProfile && initialSnapshot.settings.bgmEnabled);
     ui.host.style.display = adapter.isCatalogue() ? 'none' : '';
     if (!adapter.isCatalogue() && !initialSnapshot.waiting && !roomReadyRecorded) {
       roomReadyRecorded = true;

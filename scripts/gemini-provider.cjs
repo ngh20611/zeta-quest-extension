@@ -7,7 +7,7 @@ const DIRECTOR_SCHEMA={type:'OBJECT',required:['candidates','theme','stats','mus
   candidates:require('./challenge-critic.cjs').schema,theme:{type:'STRING',enum:THEMES},
   stats:{type:'ARRAY',items:STAT_ITEM},music:{type:'STRING',enum:['keep','warm','tense','release']},memory:{type:'STRING'}
 }};
-const EVALUATOR_SCHEMA={type:'OBJECT',required:['verdict','progress','stats','reason','anchor','music','memory'],properties:{verdict:{type:'STRING',enum:['hit','fail','stay','shift']},progress:{type:'INTEGER'},stats:{type:'ARRAY',items:STAT_ITEM},reason:{type:'STRING'},anchor:{type:'STRING'},music:{type:'STRING',enum:['keep','warm','tense','release']},memory:{type:'STRING'}}};
+const EVALUATOR_SCHEMA={type:'OBJECT',required:['verdict','progress','stats','reason','anchor','music','memory'],properties:{verdict:{type:'STRING',enum:['hit','fail','stay']},progress:{type:'INTEGER'},stats:{type:'ARRAY',items:STAT_ITEM},reason:{type:'STRING'},anchor:{type:'STRING'},music:{type:'STRING',enum:['keep','warm','tense','release']},memory:{type:'STRING'}}};
 const analyst=require('./context-analyst.cjs');
 EVALUATOR_SCHEMA.required.unshift('context','approach');
 EVALUATOR_SCHEMA.properties={context:analyst.schema(true),approach:{type:'STRING',enum:['routine','creative','unknown']},...EVALUATOR_SCHEMA.properties};

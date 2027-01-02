@@ -110,7 +110,10 @@ function createServer(key,request=fetch,folder=path.join(__dirname,'..'),access=
           return send(502,{error:failure,...counts});
         }
         const review=analyst.assess(out,input,prior);
-        if(review.result==='unknown')failure='evidence';
+        if(review.result==='unknown'){
+          failure=review.evidenceReason?'evidence:'+review.evidenceReason:'evidence';
+          console.warn('[Evaluator] uncertain:',review.evidenceReason||'unknown');
+        }
         Object.assign(out,review);
         const rawProg=Number(out.progress);
         const progress=out.verdict==='hit'?100:out.verdict!=='stay'?0:Math.max(0,Math.min(95,Math.round(Number.isFinite(rawProg)?rawProg:Number(prevProgress)||0)));

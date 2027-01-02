@@ -2,8 +2,16 @@
 const path=require('path'),assert=require('assert/strict'),fs=require('fs');
 const {chromium}=require('playwright-core');
 (async()=>{const b=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']});
+const diagnostic=process.env.ZETA_SCENE_DIAGNOSTICS;
+const focus=process.argv.includes('--focus-transitions');
+let p;
+let step='initial scene';
 try{
-const p=await b.newPage({viewport:{width:1400,height:850}});p.setDefaultTimeout(5000);
+p=await b.newPage({viewport:{width:1400,height:850}});p.setDefaultTimeout(5000);
+if(diagnostic){
+  fs.mkdirSync(diagnostic,{recursive:true});
+  await p.context().tracing.start({screenshots:true,snapshots:true});
+}
 p.on('pageerror',e=>console.log('ERR',e.message));
 await p.route('**/*',r=>{
 const file=path.resolve('.'+new URL(r.request().url()).pathname);
@@ -94,6 +102,7 @@ await p.keyboard.press('Escape');
 assert.notEqual((await read())[4],'길드 지휘를 맡을 근거 듣기');
 assert.equal((await read())[0],1);
 const old=(await read())[4];
+step='reroll after guild ending';
 await p.locator('[data-action=reroll]').click();
 assert.notEqual((await read())[4],old);
 console.log('guild close + alternative OK');
@@ -112,6 +121,7 @@ for(const [id,line,target] of [
   ['detective','탐정이 단서를 발견했다.','lead'],
   ['home','사과를 깎으며 한 조각 건넨다.','choice']
 ]){
+  step='room transition to '+id+' (expected '+target+' at turn 0)';
   await p.evaluate(([id,line])=>{
     history.pushState({},'', '/ko/rooms/'+id);
     document.querySelector('#log').textContent=line;
@@ -126,6 +136,8 @@ for(const [id,line,target] of [
     await p.screenshot({clip:{x:1040,y:0,width:360,height:460},path:'docs/screens/scene-'+id+'.png'});
   }
 }
+if(focus)return;
+step='settings and remaining scene checks';
 await p.locator('.current').screenshot({path:'dist/local.png',animations:'disabled'});
 await p.locator('[data-action=view-settings]').click();
 const prefs=p.locator('.preferences');
@@ -157,7 +169,7 @@ await p.waitForFunction(()=>ZetaQuest.runtime.sound.ending?.source);
 await p.locator('[data-track=stop]').click();
 console.log('settings and music preview OK');
 await p.evaluate(()=>{
-  if(ZetaQuest.runtime.engine.getSnapshot().settings.autoAI)throw Error('Expected opt-in');
+  if(!ZetaQuest.runtime.engine.getSnapshot().settings.autoAI)throw Error('Expected default on');
   ZetaQuest.runtime.engine.updateSettings({autoAI:true});
   window.calls=[];
   chrome.runtime.sendMessage=async m=>{
@@ -307,4 +319,20 @@ console.log('sandbox',await read());
 await p.evaluate(()=>ZetaQuest.runtime.engine.selectQuest('tsundere'));
 await p.waitForTimeout(1500);
 await p.screenshot({clip:{x:1040,y:0,width:360,height:540},path:'docs/screens/locket-panel.png'});
+}catch(error){
+  console.error('Failed step:',step);
+  if(diagnostic&&p){
+    const state=await p.evaluate(()=>{
+      const snapshot=window.ZetaQuest?.runtime?.engine.getSnapshot();
+      const button=window.ZetaQuest?.runtime?.ui?.anchorEl?.querySelector('[data-action=reroll]');
+      return {path:location.pathname,room:snapshot?.roomId,target:snapshot?.room.target,
+        turns:snapshot?.room.turnsUsed,title:snapshot?.quest.title,pending:snapshot?.pending,
+        reroll:button?{text:button.textContent,disabled:button.disabled}:null};
+    }).catch(e=>({captureError:e.message}));
+    console.error('Scene state:',JSON.stringify(state));
+    fs.writeFileSync(path.join(diagnostic,'state.json'),JSON.stringify({step,state},null,2));
+    await p.screenshot({path:path.join(diagnostic,'failure.png'),timeout:3000}).catch(()=>{});
+    await p.context().tracing.stop({path:path.join(diagnostic,'trace.zip')}).catch(()=>{});
+  }
+  throw error;
 }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1})

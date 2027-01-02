@@ -505,7 +505,7 @@
         ornaments: {},
         achievements: [],
         settings: {
-          autoAI:false, sfxEnabled: true,
+          autoAI:true, sfxEnabled: true,
           bgmEnabled: true,
           glowEnabled: true,
         }

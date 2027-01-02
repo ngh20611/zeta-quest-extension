@@ -79,6 +79,17 @@ const query=async (key,text='공항 좌석 private@example.org 010-1234-5678',re
  }
  const partial=await evaluate('world','문을 밀었다','문이 조금 열렸다',{level:'partial'},{verdict:'stay',progress:75});
  assert.equal(partial.progress,75);
+ folder=fs.mkdtempSync('dist/test-evidence-');
+ const punct=await evaluate('reply','만나러 왔어','Guest...!! 진짜 너 맞아?',{channel:'speech',reaction:'“Guest…!!”'},{anchor:'진짜 너 맞아?'});
+ assert.equal(punct.verdict,'hit');assert.equal(punct.result,'solved');
+ const anchorFallback=await evaluate('world','하원을 만난다','하원이 달려왔다',{reaction:''},{anchor:'하원이 달려왔다'});
+ assert.equal(anchorFallback.verdict,'hit');assert.equal(anchorFallback.result,'solved');
+ const personalObserved=await evaluate('personal','하원을 만난다','하원이 달려왔다',{action:'',reaction:'하원이 달려왔다',channel:'visible'},{basis:'self'});
+ assert.equal(personalObserved.verdict,'hit');assert.equal(personalObserved.result,'solved');
+ const stayNone=await evaluate('world','잠깐 기다린다','아무 말도 없었다',{channel:'none',level:'none',reaction:''},{verdict:'stay',anchor:'아무 말도 없었다',reason:'아직 반응이 없어요.'});
+ assert.equal(stayNone.result,'open');assert.equal(stayNone.reason,'아직 반응이 없어요.');
+ const partialHit=await evaluate('world','문을 밀었다','문이 조금 열렸다',{level:'partial'},{verdict:'hit',progress:100,reason:'문이 반쯤 열렸어요.'});
+ assert.equal(partialHit.verdict,'stay');assert.equal(partialHit.result,'progress');assert.equal(partialHit.progress,75);assert.equal(partialHit.reason,'문이 반쯤 열렸어요.');
  console.log('Outcome evidence, speaker, topic changes and simultaneous resolution OK');
  folder=fs.mkdtempSync('dist/test-challenges-');
  const critic=require('./challenge-critic.cjs');
