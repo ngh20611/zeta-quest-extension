@@ -164,9 +164,10 @@
         const turn=room.turnsUsed;
         const {outcome,previous}=detail;
         if(outcome==='cleared'){
-          if(turn-(lastCelebration.get(room) ?? -Infinity)<3){
+          const since=turn-(lastCelebration.get(room) ?? -Infinity);
+          if(room.completed>1 && (room.completed%3!==0 || since<6)){
             ui.render(snapshot,eventType);
-            studio.showTurnImpact({tone:'trust',label:previous.title,delta:'달성 · 트로피에 저장'},snapshot.quest.theme);
+            studio.showTurnImpact({tone:'trust',label:previous.title,delta:'달성 · 이야기책에 기록'},snapshot.quest.theme);
             return;
           }
           lastCelebration.set(room,turn);
